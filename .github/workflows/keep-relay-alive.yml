@@ -1,0 +1,18 @@
+name: Keep Render Relay Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes to stay below Render free tier's 15-minute spin-down
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render /health endpoint
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 --max-time 30 \
+            https://sky-hopper-relay.onrender.com/health
+          echo ""
