@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Don't Look Down — Sky Hopper (Playable Demo)</title>
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.54);
+      --glass-border: rgba(255, 255, 255, 0.24);
+      --accent: #ffbe3b;
+      --coral: #f55e3d;
+      --teal: #24b3a8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* HUD */
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #cbd5e1;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .stat-value.gold { color: var(--accent); }
+    .stat-value.teal { color: #5eead4; }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); color: #111827; border-color: var(--accent); }
+
+    /* Altitude Progress Bar (right edge) */
+    .alt-bar {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 52vh;
+      max-height: 380px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+    }
+
+    .alt-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to top, #34d399, #fbbf24, #f472b6, #818cf8);
+      border-radius: 999px;
+      transition: height 0.08s linear;
+    }
+
+    /* Milestone Toast */
+    .toast {
+      position: fixed;
+      top: 86px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 190, 59, 0.55);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom controls hint */
+    .controls-hint {
+      position: fixed;
+      left: 20px;
+      bottom: 16px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .controls-hint kbd {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    /* Mobile Touch Controls */
+    .touch-controls {
+      position: fixed;
+      inset: auto 0 18px 0;
+      padding: 0 20px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-btn:active { background: rgba(255, 190, 59, 0.75); color: #111827; }
+
+    /* Victory / Start Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 30, 0.62);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .modal {
+      max-width: 440px;
+      width: 100%;
+      background: #131c31;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal img.hero-preview {
+      width: 88px;
+      height: auto;
+      margin: 0 auto 12px;
+      display: block;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .modal h1 { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+    .modal p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin-bottom: 20px; }
+
+    .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+      .controls-hint { display: none; }
+      .touch-controls { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div class="hud-top">
+      <div class="hud-card">
+        <div class="stat">
+          <span class="stat-label">Độ cao</span>
+          <span class="stat-value gold" id="hudAlt">0m</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Khu vực</span>
+          <span class="stat-value" id="hudBiome" style="font-size:15px">Meadow</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Sao</span>
+          <span class="stat-value teal" id="hudStars">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Thời gian</span>
+          <span class="stat-value" id="hudTime" style="font-size:16px">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-card" style="gap:8px">
+        <button class="btn" id="btnCheckpoint" title="Quay về Checkpoint (C)">Checkpoint</button>
+        <button class="btn" id="btnRestart" title="Chơi lại (R)">Restart</button>
+        <button class="btn" id="btnMute" title="Bật/Tắt âm thanh">SFX: ON</button>
+        <a class="btn" href="index.html">Showcase</a>
+      </div>
+    </div>
+
+    <div class="alt-bar" aria-hidden="true">
+      <div class="alt-fill" id="altFill"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="controls-hint">
+      <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển ·
+      <kbd>Space</kbd> / <kbd>W</kbd> Nhảy (nhảy đôi!) ·
+      <kbd>C</kbd> Checkpoint · <kbd>R</kbd> Chơi lại
+    </div>
+
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button class="touch-btn" id="tLeft" aria-label="Left">◀</button>
+        <button class="touch-btn" id="tRight" aria-label="Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" id="tJump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <img class="hero-preview" src="assets/sprites/character_front.png" alt="Sky Hopper" />
+      <h1>Don't Look Down</h1>
+      <p>
+        Leo lên đỉnh vũ trụ <strong>1000m</strong> qua 4 tầng mây:
+        <strong>Meadow → Sunset → Alpine → Space</strong>.
+        Dùng bệ lò xo, mây nảy và đừng trượt chân nhé!
+      </p>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnStart" style="padding:12px 26px;font-size:15px">Bắt đầu leo!</button>
+        <a class="btn" href="index.html" style="padding:12px 18px;font-size:14px">Xem Asset</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="overlay hidden" id="winOverlay">
+    <div class="modal">
+      <img class="hero-preview" src="assets/sprites/prop_star_front.png" alt="Summit Star" />
+      <h1>Bạn đã lên đỉnh!</h1>
+      <p id="winSummary">Chúc mừng! Bạn đã chinh phục 1000m.</p>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnPlayAgain" style="padding:12px 24px;font-size:14px">Leo lại</button>
+        <a class="btn" href="index.html" style="padding:12px 18px;font-size:14px">Xem Asset</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // UI Elements
+    const hudAlt = document.getElementById("hudAlt");
+    const hudBiome = document.getElementById("hudBiome");
+    const hudStars = document.getElementById("hudStars");
+    const hudTime = document.getElementById("hudTime");
+    const altFill = document.getElementById("altFill");
+    const toastEl = document.getElementById("toast");
+    const startOverlay = document.getElementById("startOverlay");
+    const winOverlay = document.getElementById("winOverlay");
+    const winSummary = document.getElementById("winSummary");
+    const btnMute = document.getElementById("btnMute");
+
+    // Load Sculta transparent sprites
+    const spriteSrc = {
+      player: "assets/sprites/character_front.png",
+      meadow: "assets/sprites/platform_island_front.png",
+      autumn: "assets/sprites/platform_autumn_front.png",
+      snow: "assets/sprites/platform_snow_front.png",
+      cosmic: "assets/sprites/platform_cosmic_front.png",
+      cloud: "assets/sprites/prop_cloud_front.png",
+      flag: "assets/sprites/prop_flag_front.png",
+      spring: "assets/sprites/prop_spring_iso.png",
+      star: "assets/sprites/prop_star_front.png",
+    };
+
+    const sprites = {};
+    for (const [k, src] of Object.entries(spriteSrc)) {
+      const img = new Image();
+      img.src = src;
+      sprites[k] = img;
+    }
+
+    // Where the flat walkable top surface sits inside each cropped sprite (0..1 from top)
+    // Tuned visually to match our Sculta renders!
+    const spriteTopOffset = {
+      meadow: 0.52,  // tree rises above grass surface
+      autumn: 0.49,  // maple tree rises above orange turf
+      snow: 0.36,    // snowman + crystal rise above snow cap
+      cosmic: 0.36,  // crystals rise above cosmic deck
+      cloud: 0.24,   // puffy cloud top
+    };
+
+    // Simple Web Audio synth SFX
+    let muted = false;
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function playTone(freqStart, freqEnd, dur, type = "sine", vol = 0.08) {
+      if (muted || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+    const sfx = {
+      jump: () => playTone(260, 520, 0.12, "triangle", 0.08),
+      doubleJump: () => playTone(380, 740, 0.14, "sine", 0.08),
+      spring: () => playTone(200, 880, 0.26, "triangle", 0.11),
+      cloud: () => playTone(320, 580, 0.16, "sine", 0.09),
+      star: () => { playTone(660, 990, 0.12, "sine", 0.09); setTimeout(() => playTone(880, 1320, 0.16, "sine", 0.08), 65); },
+      checkpoint: () => { playTone(523, 523, 0.12, "triangle", 0.09); setTimeout(() => playTone(659, 659, 0.12, "triangle", 0.09), 90); setTimeout(() => playTone(784, 1046, 0.24, "triangle", 0.1), 180); },
+    };
+
+    // Sky Biomes
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpRGB = (c1, c2, t) => [
+      Math.round(lerp(c1[0], c2[0], t)),
+      Math.round(lerp(c1[1], c2[1], t)),
+      Math.round(lerp(c1[2], c2[2], t)),
+    ];
+    const rgbStr = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+    const biomes = [
+      { alt: 0,    name: "Meadow", top: [56, 152, 246], mid: [120, 208, 255], bot: [224, 248, 255], cloud: [255, 255, 255], starA: 0.0,  hillA: 0.95 },
+      { alt: 330,  name: "Sunset", top: [72, 61, 139],  mid: [244, 114, 94],  bot: [255, 214, 138], cloud: [255, 232, 204], starA: 0.15, hillA: 0.45 },
+      { alt: 660,  name: "Alpine", top: [26, 36, 86],   mid: [88, 86, 168],   bot: [176, 162, 224], cloud: [210, 205, 242], starA: 0.65, hillA: 0.12 },
+      { alt: 1000, name: "Space",  top: [7, 11, 30],    mid: [24, 22, 68],    bot: [68, 42, 116],   cloud: [148, 128, 210], starA: 1.0,  hillA: 0.0  },
+    ];
+
+    function samplePalette(alt) {
+      let i = 0;
+      while (i < biomes.length - 2 && alt > biomes[i + 1].alt) i++;
+      const a = biomes[i], b = biomes[i + 1];
+      const t = Math.max(0, Math.min(1, (alt - a.alt) / (b.alt - a.alt)));
+      return {
+        top: lerpRGB(a.top, b.top, t),
+        mid: lerpRGB(a.mid, b.mid, t),
+        bot: lerpRGB(a.bot, b.bot, t),
+        cloud: lerpRGB(a.cloud, b.cloud, t),
+        starA: lerp(a.starA, b.starA, t),
+        hillA: lerp(a.hillA, b.hillA, t),
+      };
+    }
+
+    function biomeForAlt(alt) {
+      if (alt < 250) return "Meadow";
+      if (alt < 500) return "Sunset";
+      if (alt < 750) return "Alpine";
+      return "Space";
+    }
+
+    function typeForAlt(alt) {
+      if (alt < 250) return "meadow";
+      if (alt < 500) return "autumn";
+      if (alt < 750) return "snow";
+      return "cosmic";
+    }
+
+    // World constants (world coordinates: x centered around 0, y goes UP with altitude!)
+    // 10 px = 1m => 1000m = 10000 world px
+    const PX_PER_METER = 10;
+    const SUMMIT_ALT = 1000;
+    const SUMMIT_Y = SUMMIT_ALT * PX_PER_METER;
+    const WORLD_HALF_W = 460;
+
+    // Seeded RNG for repeatable level layout
+    function mulberry32(seed) {
+      return () => {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    let platforms = [];
+    let springs = [];
+    let stars = [];
+    let checkpoints = [];
+    let totalStars = 0;
+
+    function buildCourse() {
+      const rand = mulberry32(20261223);
+      platforms = [];
+      springs = [];
+      stars = [];
+      checkpoints = [];
+
+      // Safe starting island at y = 0 (0m)
+      platforms.push({ x: 0, baseX: 0, y: 0, w: 280, type: "meadow", moveAmp: 0, moveSpd: 0, phase: 0 });
+      checkpoints.push({ x: 92, y: 0, alt: 0, reached: true, label: "Start" });
+
+      let y = 120;
+      let prevX = 0;
+      const milestoneAlts = [250, 500, 750];
+      let nextMilestoneIdx = 0;
+
+      while (y < SUMMIT_Y - 120) {
+        const alt = y / PX_PER_METER;
+
+        // Place guaranteed wide checkpoint island at 250m, 500m, 750m
+        if (nextMilestoneIdx < milestoneAlts.length && alt >= milestoneAlts[nextMilestoneIdx]) {
+          const mAlt = milestoneAlts[nextMilestoneIdx];
+          const my = mAlt * PX_PER_METER;
+          const bType = typeForAlt(mAlt);
+          platforms.push({ x: 0, baseX: 0, y: my, w: 260, type: bType, moveAmp: 0, moveSpd: 0, phase: 0 });
+          checkpoints.push({ x: 82, y: my, alt: mAlt, reached: false, label: `${mAlt}m — ${biomeForAlt(mAlt)}!` });
+          stars.push({ x: -64, y: my + 62, collected: false, phase: rand() * Math.PI * 2 });
+          prevX = 0;
+          y = my + 125;
+          nextMilestoneIdx++;
+          continue;
+        }
+
+        // Choose cloud vs biome platform
+        const isCloud = rand() < (alt > 220 ? 0.28 : 0.16);
+        const w = isCloud ? 132 + rand() * 32 : 138 + rand() * 58;
+        const maxDx = isCloud ? 260 : 245;
+        let x = prevX + (rand() > 0.5 ? 1 : -1) * (100 + rand() * (maxDx - 100));
+        x = Math.max(-WORLD_HALF_W + w * 0.5, Math.min(WORLD_HALF_W - w * 0.5, x));
+
+        const moveAmp = (isCloud && alt > 300 && rand() < 0.55) ? 45 + rand() * 55 : 0;
+        const moveSpd = moveAmp ? 0.7 + rand() * 0.65 : 0;
+        const type = isCloud ? "cloud" : typeForAlt(alt);
+
+        const plat = { x, baseX: x, y, w, type, moveAmp, moveSpd, phase: rand() * Math.PI * 2 };
+        platforms.push(plat);
+
+        // Occasional spring pad on solid platforms (not every one)
+        if (!isCloud && rand() < 0.14) {
+          springs.push({ x, y, w: 58, compress: 0 });
+          // Extra star along the spring arc!
+          stars.push({ x, y: y + 185, collected: false, phase: rand() * Math.PI * 2 });
+          y += 230 + rand() * 35; // reachable via spring!
+        } else {
+          if (rand() < 0.34) {
+            stars.push({ x, y: y + 58, collected: false, phase: rand() * Math.PI * 2 });
+          }
+          y += 108 + rand() * 44; // comfortably reachable with single or double jump
+        }
+
+        prevX = x;
+      }
+
+      // Summit island at 1000m
+      platforms.push({ x: 0, baseX: 0, y: SUMMIT_Y, w: 300, type: "cosmic", moveAmp: 0, moveSpd: 0, phase: 0 });
+      checkpoints.push({ x: 96, y: SUMMIT_Y, alt: SUMMIT_ALT, reached: false, label: "SUMMIT 1000m!" });
+      stars.push({ x: 0, y: SUMMIT_Y + 95, collected: false, phase: 0, isSummit: true });
+      totalStars = stars.length;
+    }
+
+    // Background deterministic clouds & twinkling stars
+    const bgStars = Array.from({ length: 140 }, (_, i) => ({
+      x: ((i * 73.13) % 100) / 100,
+      y: ((i * 41.77) % 100) / 100,
+      r: 0.8 + (i % 4) * 0.55,
+      tw: (i * 1.9) % (Math.PI * 2),
+    }));
+    const bgClouds = Array.from({ length: 10 }, (_, i) => ({
+      x: (i / 10) * 1.3 - 0.15,
+      y: 0.12 + ((i * 37) % 68) / 100,
+      s: 0.65 + (i % 3) * 0.28,
+      spd: 0.008 + (i % 4) * 0.003,
+    }));
+
+    // Player & Game State
+    const player = {
+      x: -40,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      w: 36,
+      h: 58,
+      facing: 1,
+      grounded: false,
+      coyote: 0,
+      jumpBuf: 0,
+      jumpsLeft: 2,
+      squashX: 1,
+      squashY: 1,
+      respawnX: -40,
+      respawnY: 0,
+    };
+
+    let particles = [];
+    let cameraY = 120;
+    let shakeTime = 0;
+    let shakeMag = 0;
+    let collectedStars = 0;
+    let started = false;
+    let won = false;
+    let elapsed = 0;
+    let toastTimer = 0;
+    let time = 0;
+
+    // Input state
+    const keys = { left: false, right: false };
+    function pressJump() {
+      if (!started || won) return;
+      ensureAudio();
+      player.jumpBuf = 0.13;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space", " "].includes(e.key)) e.preventDefault();
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+      if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && !e.repeat) pressJump();
+      if (e.code === "KeyR") resetGame(true);
+      if (e.code === "KeyC") warpToCheckpoint();
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    });
+
+    // Touch buttons
+    const bindHold = (id, key) => {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); keys[key] = true; };
+      const off = (e) => { e.preventDefault(); keys[key] = false; };
+      el.addEventListener("pointerdown", on);
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointercancel", off);
+      el.addEventListener("pointerleave", off);
+    };
+    bindHold("tLeft", "left");
+    bindHold("tRight", "right");
+    document.getElementById("tJump").addEventListener("pointerdown", (e) => { e.preventDefault(); pressJump(); });
+
+    // HUD buttons
+    document.getElementById("btnStart").addEventListener("click", () => {
+      ensureAudio();
+      startOverlay.classList.add("hidden");
+      started = true;
+      showToast("Chúc bạn leo vui! Dùng Space để nhảy đôi.");
+    });
+    document.getElementById("btnPlayAgain").addEventListener("click", () => {
+      winOverlay.classList.add("hidden");
+      resetGame(true);
+      started = true;
+    });
+    document.getElementById("btnRestart").addEventListener("click", () => resetGame(started));
+    document.getElementById("btnCheckpoint").addEventListener("click", warpToCheckpoint);
+    btnMute.addEventListener("click", () => {
+      muted = !muted;
+      btnMute.textContent = muted ? "SFX: OFF" : "SFX: ON";
+    });
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      toastTimer = 2.4;
+    }
+
+    function spawnParticles(x, y, color, count = 10, speed = 150) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = speed * (0.35 + Math.random() * 0.85);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd + 60,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7,
+          r: 3 + Math.random() * 4,
+          color,
+        });
+      }
+    }
+
+    function warpToCheckpoint() {
+      player.x = player.respawnX;
+      player.y = player.respawnY + 12;
+      player.vx = 0;
+      player.vy = 0;
+      player.jumpsLeft = 2;
+      spawnParticles(player.x, player.y + 20, "#fbbf24", 12, 130);
+    }
+
+    function resetGame(keepStarted = true) {
+      buildCourse();
+      player.x = -40;
+      player.y = 0;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.grounded = true;
+      player.jumpsLeft = 2;
+      player.respawnX = -40;
+      player.respawnY = 0;
+      player.squashX = 1;
+      player.squashY = 1;
+      particles = [];
+      cameraY = 140;
+      collectedStars = 0;
+      elapsed = 0;
+      won = false;
+      started = keepStarted;
+      if (keepStarted) showToast("Bắt đầu lại từ 0m!");
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    buildCourse();
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function update(dt) {
+      time += dt;
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toastEl.classList.remove("show");
+      }
+
+      // Move drifting clouds
+      for (const p of platforms) {
+        if (p.moveAmp > 0) {
+          p.x = p.baseX + Math.sin(time * p.moveSpd + p.phase) * p.moveAmp;
+        }
+      }
+
+      for (const s of springs) {
+        if (s.compress > 0) s.compress = Math.max(0, s.compress - dt * 4);
+      }
+
+      // Update particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy -= 420 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+      if (started && !won) {
+        elapsed += dt;
+
+        // Horizontal movement
+        const moveInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        const maxSpeed = 320;
+        const accel = player.grounded ? 2200 : 1550;
+        if (moveInput !== 0) {
+          player.vx += moveInput * accel * dt;
+          player.vx = Math.max(-maxSpeed, Math.min(maxSpeed, player.vx));
+          player.facing = moveInput;
+        } else {
+          const friction = player.grounded ? 1900 : 600;
+          if (Math.abs(player.vx) <= friction * dt) player.vx = 0;
+          else player.vx -= Math.sign(player.vx) * friction * dt;
+        }
+
+        // Timers
+        if (player.grounded) player.coyote = 0.11;
+        else player.coyote = Math.max(0, player.coyote - dt);
+        if (player.jumpBuf > 0) player.jumpBuf = Math.max(0, player.jumpBuf - dt);
+
+        // Execute jump (ground/coyote or double jump)
+        if (player.jumpBuf > 0) {
+          if (player.coyote > 0) {
+            player.vy = 610;
+            player.grounded = false;
+            player.coyote = 0;
+            player.jumpsLeft = 1;
+            player.jumpBuf = 0;
+            player.squashX = 0.82;
+            player.squashY = 1.24;
+            sfx.jump();
+            spawnParticles(player.x, player.y + 4, "#ffffff", 7, 90);
+          } else if (player.jumpsLeft > 0) {
+            player.vy = 560;
+            player.jumpsLeft--;
+            player.jumpBuf = 0;
+            player.squashX = 0.78;
+            player.squashY = 1.28;
+            sfx.doubleJump();
+            spawnParticles(player.x, player.y + 6, "#bae6fd", 9, 110);
+          }
+        }
+
+        // Gravity
+        const prevY = player.y;
+        player.vy -= 1420 * dt;
+        player.vy = Math.max(player.vy, -980);
+
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        // Soft horizontal world walls
+        const edge = WORLD_HALF_W + 24;
+        if (player.x < -edge) { player.x = -edge; player.vx = Math.max(0, player.vx); }
+        if (player.x > edge) { player.x = edge; player.vx = Math.min(0, player.vx); }
+
+        // One-way platform landing
+        const wasGrounded = player.grounded;
+        player.grounded = false;
+        if (player.vy <= 0) {
+          for (const p of platforms) {
+            const halfW = p.w * 0.46;
+            if (Math.abs(player.x - p.x) <= halfW + player.w * 0.25) {
+              if (prevY >= p.y - 10 && player.y <= p.y + 2) {
+                player.y = p.y;
+                if (p.type === "cloud") {
+                  // Fluffy bounce cloud!
+                  player.vy = 760;
+                  player.grounded = false;
+                  player.jumpsLeft = 1;
+                  player.squashX = 0.76;
+                  player.squashY = 1.3;
+                  sfx.cloud();
+                  spawnParticles(player.x, p.y + 4, "#e0f2fe", 10, 120);
+                } else {
+                  player.vy = 0;
+                  player.grounded = true;
+                  player.jumpsLeft = 2;
+                  if (!wasGrounded) {
+                    player.squashX = 1.24;
+                    player.squashY = 0.78;
+                    spawnParticles(player.x, p.y + 2, "#f8fafc", 5, 65);
+                  }
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // Spring pads
+        for (const s of springs) {
+          if (player.vy <= 0 && Math.abs(player.x - s.x) < s.w * 0.75 && prevY >= s.y - 8 && player.y <= s.y + 34) {
+            player.y = s.y + 8;
+            player.vy = 920;
+            player.grounded = false;
+            player.jumpsLeft = 2;
+            player.squashX = 0.72;
+            player.squashY = 1.36;
+            s.compress = 1;
+            shakeTime = 0.16;
+            shakeMag = 5;
+            sfx.spring();
+            spawnParticles(s.x, s.y + 18, "#fbbf24", 16, 200);
+          }
+        }
+
+        // Collectible stars
+        for (const st of stars) {
+          if (st.collected) continue;
+          const dx = player.x - st.x;
+          const dy = (player.y + player.h * 0.5) - st.y;
+          if (dx * dx + dy * dy < 42 * 42) {
+            st.collected = true;
+            collectedStars++;
+            sfx.star();
+            spawnParticles(st.x, st.y, "#fde047", 18, 210);
+            if (st.isSummit) {
+              won = true;
+              winSummary.textContent = `Bạn đã chinh phục đỉnh 1000m trong ${formatTime(elapsed)} và thu thập ${collectedStars}/${totalStars} sao!`;
+              winOverlay.classList.remove("hidden");
+              sfx.checkpoint();
+            }
+          }
+        }
+
+        // Checkpoints
+        for (const cp of checkpoints) {
+          if (!cp.reached && Math.abs(player.x - cp.x) < 75 && Math.abs(player.y - cp.y) < 90) {
+            cp.reached = true;
+            player.respawnX = cp.x - 42;
+            player.respawnY = cp.y;
+            sfx.checkpoint();
+            showToast(`Checkpoint: ${cp.label}`);
+            spawnParticles(cp.x, cp.y + 52, "#fbbf24", 20, 220);
+            if (cp.alt === SUMMIT_ALT && !won) {
+              won = true;
+              winSummary.textContent = `Bạn đã chinh phục đỉnh 1000m trong ${formatTime(elapsed)} và thu thập ${collectedStars}/${totalStars} sao!`;
+              winOverlay.classList.remove("hidden");
+            }
+          }
+        }
+
+        // Safety catch below start island
+        if (player.y < -360) {
+          warpToCheckpoint();
+          showToast("Ôi trượt rồi! Quay lại checkpoint nhé.");
+        }
+      }
+
+      // Smooth squash & stretch recovery
+      player.squashX += (1 - player.squashX) * Math.min(1, dt * 12);
+      player.squashY += (1 - player.squashY) * Math.min(1, dt * 12);
+
+      // Smooth camera tracking upward
+      const targetCam = player.y + 135;
+      cameraY += (targetCam - cameraY) * Math.min(1, dt * 6.5);
+
+      // HUD update
+      const alt = Math.max(0, Math.round(player.y / PX_PER_METER));
+      hudAlt.textContent = `${alt}m`;
+      hudBiome.textContent = biomeForAlt(alt);
+      hudStars.textContent = `${collectedStars}/${totalStars}`;
+      hudTime.textContent = formatTime(elapsed);
+      altFill.style.height = `${Math.min(100, (alt / SUMMIT_ALT) * 100)}%`;
+    }
+
+    function drawCloudBg(x, y, s, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = rgbStr(color, alpha);
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.arc(34, -12, 40, 0, Math.PI * 2);
+      ctx.arc(74, -4, 30, 0, Math.PI * 2);
+      ctx.arc(98, 10, 22, 0, Math.PI * 2);
+      ctx.arc(-28, 10, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const alt = Math.max(0, Math.min(SUMMIT_ALT, cameraY / PX_PER_METER));
+      const p = samplePalette(alt);
+
+      // Sky gradient
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, rgbStr(p.top));
+      g.addColorStop(0.55, rgbStr(p.mid));
+      g.addColorStop(1, rgbStr(p.bot));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sun
+      const sunAlpha = Math.max(0, 1 - alt / 820);
+      if (sunAlpha > 0.02) {
+        const sy = lerp(h * 0.22, h * 0.72, alt / 1000);
+        const sg = ctx.createRadialGradient(w * 0.78, sy, 18, w * 0.78, sy, 180);
+        sg.addColorStop(0, `rgba(255, 250, 210, ${sunAlpha})`);
+        sg.addColorStop(0.35, `rgba(255, 226, 130, ${sunAlpha * 0.4})`);
+        sg.addColorStop(1, "rgba(255, 226, 130, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, sy, 180, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 248, 200, ${sunAlpha})`;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, sy, 42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ringed planet at high altitude
+      if (p.starA > 0.25) {
+        const pa = Math.min(1, (p.starA - 0.25) * 1.4);
+        const px = w * 0.18, py = h * 0.24;
+        ctx.save();
+        ctx.globalAlpha = pa;
+        const pg = ctx.createRadialGradient(px - 16, py - 14, 10, px, py, 58);
+        pg.addColorStop(0, "#7dd3fc");
+        pg.addColorStop(0.65, "#4f46e5");
+        pg.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, py, 52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 90, 18, -0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Stars
+      if (p.starA > 0.02) {
+        for (const s of bgStars) {
+          const tw = 0.55 + 0.45 * Math.sin(time * 2.1 + s.tw);
+          ctx.fillStyle = `rgba(255, 255, 245, ${p.starA * tw})`;
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Parallax clouds
+      const cloudAlpha = lerp(0.75, 0.14, alt / 1000);
+      for (const c of bgClouds) {
+        const cx = ((c.x + time * c.spd) % 1.32 - 0.16) * w;
+        const cy = c.y * h + (cameraY * 0.025) % h * 0.18;
+        drawCloudBg(cx, cy, c.s, p.cloud, cloudAlpha);
+      }
+
+      // Distant hills
+      if (p.hillA > 0.02) {
+        const off = (alt / 1000) * 260;
+        ctx.save();
+        ctx.globalAlpha = p.hillA;
+        ctx.fillStyle = "#5fb5a2";
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.quadraticCurveTo(w * 0.22, h * 0.72 + off, w * 0.52, h * 0.86 + off);
+        ctx.quadraticCurveTo(w * 0.82, h * 0.68 + off, w, h * 0.84 + off);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // World transform
+      const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+      const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+      const toScreenX = (wx) => w * 0.5 + wx + sx;
+      const toScreenY = (wy) => h * 0.64 - (wy - cameraY) + sy;
+
+      // Platforms
+      for (const plat of platforms) {
+        const screenY = toScreenY(plat.y);
+        if (screenY < -280 || screenY > h + 320) continue;
+        const img = sprites[plat.type];
+        if (!img || !img.complete || !img.naturalWidth) continue;
+
+        const drawW = plat.w;
+        const drawH = drawW * (img.naturalHeight / img.naturalWidth);
+        const topRatio = spriteTopOffset[plat.type] ?? 0.45;
+        const drawX = toScreenX(plat.x) - drawW * 0.5;
+        const drawY = screenY - drawH * topRatio;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.28)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.restore();
+      }
+
+      // Checkpoints (flag)
+      for (const cp of checkpoints) {
+        const screenY = toScreenY(cp.y);
+        if (screenY < -200 || screenY > h + 200) continue;
+        const img = sprites.flag;
+        if (!img.complete) continue;
+        const fw = 52;
+        const fh = fw * (img.naturalHeight / img.naturalWidth);
+        ctx.save();
+        if (!cp.reached) ctx.filter = "grayscale(0.55) opacity(0.85)";
+        ctx.drawImage(img, toScreenX(cp.x) - fw * 0.45, screenY - fh + 4, fw, fh);
+        ctx.restore();
+      }
+
+      // Springs
+      for (const sp of springs) {
+        const screenY = toScreenY(sp.y);
+        if (screenY < -160 || screenY > h + 160) continue;
+        const img = sprites.spring;
+        if (!img.complete) continue;
+        const sw = sp.w;
+        const sh = sw * (img.naturalHeight / img.naturalWidth) * (1 - sp.compress * 0.35);
+        ctx.drawImage(img, toScreenX(sp.x) - sw * 0.5, screenY - sh + 6, sw, sh);
+      }
+
+      // Collectible stars
+      for (const st of stars) {
+        if (st.collected) continue;
+        const bob = Math.sin(time * 3.1 + st.phase) * 7;
+        const screenY = toScreenY(st.y + bob);
+        if (screenY < -100 || screenY > h + 100) continue;
+        const img = sprites.star;
+        if (!img.complete) continue;
+        const size = st.isSummit ? 72 : 44;
+        ctx.save();
+        ctx.shadowColor = "rgba(253, 224, 71, 0.85)";
+        ctx.shadowBlur = st.isSummit ? 26 : 16;
+        ctx.drawImage(img, toScreenX(st.x) - size * 0.5, screenY - size * 0.5, size, size);
+        ctx.restore();
+      }
+
+      // Player character
+      const pImg = sprites.player;
+      if (pImg.complete && pImg.naturalWidth) {
+        const pw = 54 * player.squashX;
+        const ph = (54 * (pImg.naturalHeight / pImg.naturalWidth)) * player.squashY;
+        const px = toScreenX(player.x);
+        const py = toScreenY(player.y);
+
+        // Ground shadow when near platform
+        if (player.grounded) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(px, py + 2, 20, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(px, py + 2);
+        ctx.scale(player.facing, 1);
+        ctx.drawImage(pImg, -pw * 0.5, -ph, pw, ph);
+        ctx.restore();
+      }
+
+      // Particles
+      for (const pt of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

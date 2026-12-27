@@ -1,0 +1,14 @@
+{
+  "name": "sky-hopper-relay",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Lightweight WebSocket room-code relay server for Don't Look Down (Godot 4.3 HTML5).",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node smoke_test.mjs && node dig_room_test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

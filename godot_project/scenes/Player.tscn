@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/Player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/blob_coral.png" id="2_tex"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_p1"]
+radius = 18.0
+height = 46.0
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -30)
+scale = Vector2(0.56, 0.56)
+texture = ExtResource("2_tex")
+hframes = 6
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -23)
+shape = SubResource("CapsuleShape2D_p1")
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -56.0
+offset_top = -88.0
+offset_right = 56.0
+offset_bottom = -66.0
+horizontal_alignment = 1
+text = "Player"
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -110)
+zoom = Vector2(1.5, 1.5)
+position_smoothing_enabled = true
+position_smoothing_speed = 6.5

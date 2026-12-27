@@ -1,0 +1,11 @@
+# Dependencies
+relay/node_modules/
+
+# Godot 4 cache & local builds
+godot_project/.godot/
+godot_project/build/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db

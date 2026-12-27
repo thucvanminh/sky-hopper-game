@@ -1,0 +1,513 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/Lobby.gd" id="1_lobby"]
+[ext_resource type="Texture2D" path="res://assets/sprites/blob_coral.png" id="2_char"]
+[ext_resource type="Script" path="res://scripts/LobbyBackdrop.gd" id="3_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lobby_card_dld.png" id="4_dld"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lobby_card_dig.png" id="5_dig"]
+
+[node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lobby")
+
+[node name="SkyBG" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_backdrop")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderBox" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EyebrowWrap" type="CenterContainer" parent="Center/Card/Margin/VBox/HeaderBox"]
+layout_mode = 2
+
+[node name="EyebrowPill" type="PanelContainer" parent="Center/Card/Margin/VBox/HeaderBox/EyebrowWrap"]
+layout_mode = 2
+
+[node name="Eyebrow" type="Label" parent="Center/Card/Margin/VBox/HeaderBox/EyebrowWrap/EyebrowPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "★  2–4 PLAYERS  •  COZY ARCADE  ★"
+
+[node name="Title" type="Label" parent="Center/Card/Margin/VBox/HeaderBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Sky Hopper & Dig It Up"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Card/Margin/VBox/HeaderBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Choose how you want to play"
+horizontal_alignment = 1
+
+[node name="StepStart" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeroStrip" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepStart"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DLDThumbPanel" type="PanelContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Tex" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel/ThumbVBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+texture = ExtResource("4_dld")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel/ThumbVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Don't Look Down  •  2000m"
+horizontal_alignment = 1
+
+[node name="DigThumbPanel" type="PanelContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Tex" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel/ThumbVBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+texture = ExtResource("5_dig")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel/ThumbVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Dig It Up  •  Ore & Shop"
+horizontal_alignment = 1
+
+[node name="OfflineBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Play Offline (Solo)"
+
+[node name="RoomBtns" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepStart"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CreateStartBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart/RoomBtns"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Create Room"
+
+[node name="JoinStartBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart/RoomBtns"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Join Room"
+
+[node name="StepMode" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ModeHeading" type="Label" parent="Center/Card/Margin/VBox/StepMode"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Select a Game"
+horizontal_alignment = 1
+
+[node name="ModeRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ModeDLDCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
+custom_minimum_size = Vector2(0, 162)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Poster" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_dld")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Badge" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox/PosterWrap"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 32.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox/PosterWrap/Badge"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "✓ SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Don't Look Down"
+horizontal_alignment = 1
+
+[node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "CLIMB  •  0m → 2000m  •  4 BIOMES"
+horizontal_alignment = 1
+
+[node name="ModeDigCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
+custom_minimum_size = Vector2(0, 162)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Poster" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_dig")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Badge" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox/PosterWrap"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 32.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox/PosterWrap/Badge"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "✓ SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Dig It Up"
+horizontal_alignment = 1
+
+[node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MINE  •  ORES & SHOP  •  PVP TIMER"
+horizontal_alignment = 1
+
+[node name="ModeDescLabel" type="Label" parent="Center/Card/Margin/VBox/StepMode"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Climb to 2000m across 4 biomes. Don't look down!"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="DurationRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DurLbl" type="Label" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
+layout_mode = 2
+text = "Match Time:"
+
+[node name="Dur5Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "5 min"
+
+[node name="Dur10Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "10 min"
+
+[node name="Dur15Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "15 min"
+
+[node name="ModeNav" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ModeBackBtn" type="Button" parent="Center/Card/Margin/VBox/StepMode/ModeNav"]
+custom_minimum_size = Vector2(124, 46)
+layout_mode = 2
+text = "Back"
+
+[node name="ModeNextBtn" type="Button" parent="Center/Card/Margin/VBox/StepMode/ModeNav"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Next: Name & Color"
+
+[node name="StepProfile" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepProfile"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PreviewBox" type="PanelContainer" parent="Center/Card/Margin/VBox/StepProfile/TopRow"]
+custom_minimum_size = Vector2(174, 198)
+layout_mode = 2
+
+[node name="Stage" type="Control" parent="Center/Card/Margin/VBox/StepProfile/TopRow/PreviewBox"]
+layout_mode = 2
+
+[node name="GroundShadow" type="ColorRect" parent="Center/Card/Margin/VBox/StepProfile/TopRow/PreviewBox/Stage"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -38.0
+offset_top = -34.0
+offset_right = 38.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.04, 0.06, 0.14, 0.45)
+
+[node name="CharPreview" type="TextureRect" parent="Center/Card/Margin/VBox/StepProfile/TopRow/PreviewBox/Stage"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 12.0
+offset_right = -10.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_char")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Controls" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepProfile/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="NameLbl" type="Label" parent="Center/Card/Margin/VBox/StepProfile/TopRow/Controls"]
+layout_mode = 2
+text = "Player Name:"
+
+[node name="NameInput" type="LineEdit" parent="Center/Card/Margin/VBox/StepProfile/TopRow/Controls"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+placeholder_text = "Enter name..."
+max_length = 12
+
+[node name="ColorLbl" type="Label" parent="Center/Card/Margin/VBox/StepProfile/TopRow/Controls"]
+layout_mode = 2
+text = "Pick a Color (8 colors):"
+
+[node name="SwatchGrid" type="GridContainer" parent="Center/Card/Margin/VBox/StepProfile/TopRow/Controls"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 4
+
+[node name="JoinCodeRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepProfile"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CodeLbl" type="Label" parent="Center/Card/Margin/VBox/StepProfile/JoinCodeRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+text = "Room Code:"
+
+[node name="CodeInput" type="LineEdit" parent="Center/Card/Margin/VBox/StepProfile/JoinCodeRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "5-CHAR CODE"
+max_length = 5
+
+[node name="RelayRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepProfile"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RelayLbl" type="Label" parent="Center/Card/Margin/VBox/StepProfile/RelayRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+text = "Relay URL:"
+
+[node name="RelayInput" type="LineEdit" parent="Center/Card/Margin/VBox/StepProfile/RelayRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "ws://127.0.0.1:8080"
+
+[node name="ProfileNav" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepProfile"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ProfileBackBtn" type="Button" parent="Center/Card/Margin/VBox/StepProfile/ProfileNav"]
+custom_minimum_size = Vector2(124, 48)
+layout_mode = 2
+text = "Back"
+
+[node name="ConfirmBtn" type="Button" parent="Center/Card/Margin/VBox/StepProfile/ProfileNav"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Play!"
+
+[node name="RoomPanel" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CodeTicket" type="PanelContainer" parent="Center/Card/Margin/VBox/RoomPanel"]
+layout_mode = 2
+
+[node name="TicketVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/RoomPanel/CodeTicket"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RoomCodeLabel" type="Label" parent="Center/Card/Margin/VBox/RoomPanel/CodeTicket/TicketVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "ROOM CODE: -----"
+horizontal_alignment = 1
+
+[node name="RoomModeLabel" type="Label" parent="Center/Card/Margin/VBox/RoomPanel/CodeTicket/TicketVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "MODE: Don't Look Down"
+horizontal_alignment = 1
+
+[node name="PlayersGrid" type="GridContainer" parent="Center/Card/Margin/VBox/RoomPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="RoomBtns" type="HBoxContainer" parent="Center/Card/Margin/VBox/RoomPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LeaveRoomBtn" type="Button" parent="Center/Card/Margin/VBox/RoomPanel/RoomBtns"]
+custom_minimum_size = Vector2(124, 46)
+layout_mode = 2
+text = "Leave"
+
+[node name="StartBtn" type="Button" parent="Center/Card/Margin/VBox/RoomPanel/RoomBtns"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Start!"
+
+[node name="StatusLabel" type="Label" parent="Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1

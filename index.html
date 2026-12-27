@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Don't Look Down — Art Direction &amp; Asset Showcase</title>
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent: #ffbe3b;
+      --coral: #f55e3d;
+      --teal: #24b3a8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Interactive Hero Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 78vh;
+      min-height: 540px;
+      max-height: 820px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    canvas#skyCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating SVG Atmosphere Overlay (distant silhouettes) */
+    .parallax-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* HUD Top Bar */
+    .hud-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      padding: 10px 18px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .badge-title .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .badge-title h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .altitude-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .alt-num {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .biome-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Composited Game Scene (Sculta transparent sprites) */
+    .scene-entities {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .entity {
+      position: absolute;
+      transform-origin: center bottom;
+      filter: drop-shadow(0 16px 22px rgba(15, 23, 42, 0.32));
+      will-change: transform;
+    }
+
+    .entity img {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Main Island (Bottom-center hero platform) */
+    .island-main {
+      width: 260px;
+      left: 50%;
+      bottom: 62px;
+      transform: translateX(-50%);
+      animation: floatSlow 4.8s ease-in-out infinite;
+    }
+
+    .hero-char {
+      width: 96px;
+      left: 50%;
+      bottom: 248px;
+      transform: translateX(-28%);
+      animation: heroBob 2.6s ease-in-out infinite;
+      z-index: 7;
+    }
+
+    .prop-flag {
+      width: 72px;
+      left: calc(50% + 48px);
+      bottom: 248px;
+      transform: translateX(0);
+      animation: floatSlow 4.8s ease-in-out infinite;
+      z-index: 6;
+    }
+
+    /* Upper-right floating island with Spring Pad */
+    .island-right {
+      width: 195px;
+      left: calc(50% + 185px);
+      bottom: 245px;
+      animation: floatSlow 5.4s ease-in-out infinite reverse;
+    }
+
+    .prop-spring {
+      width: 74px;
+      left: calc(50% + 260px);
+      bottom: 392px;
+      animation: springPulse 2.2s ease-in-out infinite;
+      z-index: 6;
+    }
+
+    /* Upper-left floating island with Golden Star */
+    .island-left {
+      width: 185px;
+      left: calc(50% - 370px);
+      bottom: 280px;
+      animation: floatSlow 6.0s ease-in-out infinite;
+    }
+
+    .prop-star {
+      width: 68px;
+      left: calc(50% - 295px);
+      bottom: 438px;
+      animation: starFloat 2.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 18px rgba(255, 214, 70, 0.85));
+      z-index: 6;
+    }
+
+    /* Distant high platform */
+    .island-high {
+      width: 140px;
+      left: calc(50% - 110px);
+      bottom: 425px;
+      opacity: 0.94;
+      animation: floatSlow 5.8s ease-in-out infinite reverse;
+    }
+
+    .prop-star-top {
+      width: 48px;
+      left: calc(50% - 58px);
+      bottom: 540px;
+      animation: starFloat 3.1s ease-in-out infinite reverse;
+      filter: drop-shadow(0 0 16px rgba(255, 214, 70, 0.9));
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { margin-bottom: 0px; }
+      50% { margin-bottom: 10px; }
+    }
+
+    @keyframes heroBob {
+      0%, 100% { margin-bottom: 0px; transform: translateX(-28%) scaleY(1); }
+      50% { margin-bottom: 12px; transform: translateX(-28%) scaleY(1.03); }
+    }
+
+    @keyframes starFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-14px) scale(1.08); }
+    }
+
+    @keyframes springPulse {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.9) translateY(3px); }
+    }
+
+    /* Bottom Altitude Control Dock */
+    .control-dock {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      max-width: 94vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .biome-btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .biome-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .biome-btn.active {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="range"]#altSlider {
+      width: 150px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Asset Gallery Section */
+    .gallery-section {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+
+    .gallery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .gallery-header h2 {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .gallery-header p {
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 640px;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #131c31;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 190, 59, 0.55);
+    }
+
+    .checker {
+      height: 196px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.06) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.06) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.06) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .checker img {
+      max-width: 100%;
+      max-height: 156px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,0.4));
+    }
+
+    .card-meta {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-meta h3 {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .card-meta span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .tag-glb {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal);
+      text-decoration: none;
+      border: 1px solid rgba(36, 179, 168, 0.45);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .tag-glb:hover {
+      background: rgba(36, 179, 168, 0.16);
+    }
+
+    @media (max-width: 820px) {
+      .island-left, .prop-star { display: none; }
+      .island-right { left: calc(50% + 95px); width: 150px; }
+      .prop-spring { left: calc(50% + 145px); width: 58px; bottom: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LIVE VERTICAL SCENE STAGE -->
+  <section class="stage-wrap">
+    <canvas id="skyCanvas"></canvas>
+
+    <div class="hud-top">
+      <div class="badge-title">
+        <span class="dot"></span>
+        <div>
+          <h1>Don't Look Down — Concept Showcase</h1>
+          <p>Phong cách: Cozy 2.5D Toybox (Sculta 3D-to-2D + Procedural Sky)</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a href="game.html" style="background:#ffbe3b;color:#111827;text-decoration:none;font-weight:800;font-size:14px;padding:12px 18px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.28);display:inline-flex;align-items:center;gap:6px">Chơi ngay →</a>
+        <div class="altitude-pill">
+          <div>
+            <div class="alt-num" id="altReadout">120m</div>
+            <div class="biome-name" id="biomeReadout">Meadow Sky</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scene-entities">
+      <!-- Distant higher platform -->
+      <div class="entity island-high">
+        <img src="assets/sprites/platform_island_front.png" alt="High floating island" />
+      </div>
+      <div class="entity prop-star-top">
+        <img src="assets/sprites/prop_star_front.png" alt="Summit Star" />
+      </div>
+
+      <!-- Left floating island + Star -->
+      <div class="entity island-left">
+        <img src="assets/sprites/platform_island_front.png" alt="Left floating island" />
+      </div>
+      <div class="entity prop-star">
+        <img src="assets/sprites/prop_star_front.png" alt="Golden Star" />
+      </div>
+
+      <!-- Right floating island + Spring Pad -->
+      <div class="entity island-right">
+        <img src="assets/sprites/platform_island_front.png" alt="Right floating island" />
+      </div>
+      <div class="entity prop-spring">
+        <img src="assets/sprites/prop_spring_iso.png" alt="Bouncy Spring Pad" />
+      </div>
+
+      <!-- Main Hero Island + Character + Checkpoint Flag -->
+      <div class="entity island-main">
+        <img src="assets/sprites/platform_island_front.png" alt="Main floating island" />
+      </div>
+      <div class="entity prop-flag">
+        <img src="assets/sprites/prop_flag_front.png" alt="Checkpoint Flag" />
+      </div>
+      <div class="entity hero-char">
+        <img src="assets/sprites/character_front.png" alt="Sky Hopper Explorer" />
+      </div>
+    </div>
+
+    <div class="control-dock">
+      <button class="biome-btn active" data-alt="100">Meadow</button>
+      <button class="biome-btn" data-alt="360">Sunset</button>
+      <button class="biome-btn" data-alt="640">Alpine</button>
+      <button class="biome-btn" data-alt="920">Space</button>
+      <div class="slider-wrap">
+        <span>Độ cao</span>
+        <input id="altSlider" type="range" min="0" max="1000" value="100" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSET SHEET GALLERY -->
+  <main class="gallery-section">
+    <div class="gallery-header">
+      <div>
+        <h2>Bộ Asset tạo 100% bằng code (Sculta → PNG + GLB)</h2>
+        <p>
+          Tất cả nhân vật, đảo bay, cờ checkpoint, bệ lò xo và ngôi sao đều được sinh bằng mã
+          <code>Sculta-Pipe</code> (watertight 3D), sau đó render sang sprite PNG nền trong suốt
+          để dùng cho game 2D — và giữ sẵn file <code>.glb</code> nếu muốn nâng cấp lên 2.5D/WebGL sau này.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/character_front.png" alt="Character Front" /></div>
+        <div class="card-meta">
+          <div><h3>Sky Hopper (Front)</h3><span>Nhân vật chính · 34 parts</span></div>
+          <a class="tag-glb" href="assets/models/character.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/character_iso.png" alt="Character Iso" /></div>
+        <div class="card-meta">
+          <div><h3>Sky Hopper (Iso)</h3><span>Góc nghiêng 2.5D</span></div>
+          <a class="tag-glb" href="assets/models/character.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/platform_island_front.png" alt="Floating Island Front" /></div>
+        <div class="card-meta">
+          <div><h3>Floating Island (Front)</h3><span>Đảo bay + thông + nấm</span></div>
+          <a class="tag-glb" href="assets/models/platform_island.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/platform_island_iso.png" alt="Floating Island Iso" /></div>
+        <div class="card-meta">
+          <div><h3>Floating Island (Iso)</h3><span>Góc nghiêng 3D</span></div>
+          <a class="tag-glb" href="assets/models/platform_island.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/prop_flag_front.png" alt="Checkpoint Flag" /></div>
+        <div class="card-meta">
+          <div><h3>Checkpoint Flag</h3><span>Mốc lưu độ cao</span></div>
+          <a class="tag-glb" href="assets/models/prop_flag.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/prop_spring_iso.png" alt="Spring Pad" /></div>
+        <div class="card-meta">
+          <div><h3>Bouncy Spring Pad</h3><span>Bệ bật nhảy cao</span></div>
+          <a class="tag-glb" href="assets/models/prop_spring.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/prop_star_front.png" alt="Golden Star" /></div>
+        <div class="card-meta">
+          <div><h3>Summit Star</h3><span>Vật phẩm thu thập</span></div>
+          <a class="tag-glb" href="assets/models/prop_star.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/platform_autumn_front.png" alt="Autumn Island" /></div>
+        <div class="card-meta">
+          <div><h3>Autumn Island</h3><span>Tầng Sunset (250–500m)</span></div>
+          <a class="tag-glb" href="assets/models/platform_autumn.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/platform_snow_front.png" alt="Alpine Snow Island" /></div>
+        <div class="card-meta">
+          <div><h3>Alpine Snow Island</h3><span>Tầng Alpine (500–750m)</span></div>
+          <a class="tag-glb" href="assets/models/platform_snow.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/platform_cosmic_front.png" alt="Cosmic Crystal Platform" /></div>
+        <div class="card-meta">
+          <div><h3>Cosmic Platform</h3><span>Tầng Space (750–1000m)</span></div>
+          <a class="tag-glb" href="assets/models/platform_cosmic.glb" download>.glb</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="checker"><img src="assets/sprites/prop_cloud_front.png" alt="Bouncy Cloud" /></div>
+        <div class="card-meta">
+          <div><h3>Bouncy Cloud</h3><span>Đám mây nảy &amp; trôi</span></div>
+          <a class="tag-glb" href="assets/models/prop_cloud.glb" download>.glb</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("skyCanvas");
+    const ctx = canvas.getContext("2d");
+    const slider = document.getElementById("altSlider");
+    const altReadout = document.getElementById("altReadout");
+    const biomeReadout = document.getElementById("biomeReadout");
+    const biomeBtns = [...document.querySelectorAll(".biome-btn")];
+
+    let altitude = Number(slider.value);
+    let targetAlt = altitude;
+    let time = 0;
+
+    // Color interpolation helper
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpRGB = (c1, c2, t) => [
+      Math.round(lerp(c1[0], c2[0], t)),
+      Math.round(lerp(c1[1], c2[1], t)),
+      Math.round(lerp(c1[2], c2[2], t)),
+    ];
+    const rgbStr = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+    // 4 Gimkit "Don't Look Down"-inspired altitude zones
+    const biomes = [
+      { alt: 0,    name: "Meadow Sky",      top: [56, 152, 246],  mid: [120, 208, 255], bot: [224, 248, 255], cloud: [255, 255, 255], starA: 0.0,  hillA: 0.95 },
+      { alt: 330,  name: "Golden Sunset",   top: [72, 61, 139],   mid: [244, 114, 94],  bot: [255, 214, 138], cloud: [255, 232, 204], starA: 0.15, hillA: 0.55 },
+      { alt: 660,  name: "Alpine Twilight", top: [26, 36, 86],    mid: [88, 86, 168],   bot: [176, 162, 224], cloud: [210, 205, 242], starA: 0.65, hillA: 0.18 },
+      { alt: 1000, name: "Cosmic Summit",   top: [7, 11, 30],     mid: [24, 22, 68],    bot: [68, 42, 116],   cloud: [148, 128, 210], starA: 1.0,  hillA: 0.0  },
+    ];
+
+    function samplePalette(alt) {
+      let i = 0;
+      while (i < biomes.length - 2 && alt > biomes[i + 1].alt) i++;
+      const a = biomes[i], b = biomes[i + 1];
+      const t = Math.max(0, Math.min(1, (alt - a.alt) / (b.alt - a.alt)));
+      return {
+        top: lerpRGB(a.top, b.top, t),
+        mid: lerpRGB(a.mid, b.mid, t),
+        bot: lerpRGB(a.bot, b.bot, t),
+        cloud: lerpRGB(a.cloud, b.cloud, t),
+        starA: lerp(a.starA, b.starA, t),
+        hillA: lerp(a.hillA, b.hillA, t),
+      };
+    }
+
+    function biomeLabel(alt) {
+      if (alt < 250) return "Meadow Sky";
+      if (alt < 520) return "Golden Sunset";
+      if (alt < 780) return "Alpine Twilight";
+      return "Cosmic Summit";
+    }
+
+    // Deterministic procedural stars & clouds
+    const stars = Array.from({ length: 120 }, (_, i) => ({
+      x: ((i * 73.13) % 100) / 100,
+      y: ((i * 41.77) % 100) / 100,
+      r: 0.8 + (i % 4) * 0.55,
+      tw: (i * 1.9) % (Math.PI * 2),
+    }));
+
+    const clouds = Array.from({ length: 9 }, (_, i) => ({
+      x: (i / 9) * 1.25 - 0.1,
+      y: 0.16 + ((i * 37) % 58) / 100,
+      s: 0.65 + (i % 3) * 0.28,
+      spd: 0.008 + (i % 4) * 0.003,
+    }));
+
+    function drawCloud(x, y, s, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = rgbStr(color, alpha);
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.arc(34, -12, 40, 0, Math.PI * 2);
+      ctx.arc(74, -4, 30, 0, Math.PI * 2);
+      ctx.arc(98, 10, 22, 0, Math.PI * 2);
+      ctx.arc(-28, 10, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    slider.addEventListener("input", () => {
+      targetAlt = Number(slider.value);
+      updateActiveButton(targetAlt);
+    });
+
+    biomeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        targetAlt = Number(btn.dataset.alt);
+        slider.value = targetAlt;
+        updateActiveButton(targetAlt);
+      });
+    });
+
+    function updateActiveButton(alt) {
+      const label = biomeLabel(alt);
+      biomeBtns.forEach((btn) => {
+        btn.classList.toggle("active", biomeLabel(Number(btn.dataset.alt)) === label);
+      });
+    }
+
+    function render() {
+      time += 0.016;
+      altitude += (targetAlt - altitude) * 0.08;
+      altReadout.textContent = `${Math.round(altitude)}m`;
+      biomeReadout.textContent = biomeLabel(altitude);
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const p = samplePalette(altitude);
+
+      // Sky gradient
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, rgbStr(p.top));
+      g.addColorStop(0.55, rgbStr(p.mid));
+      g.addColorStop(1, rgbStr(p.bot));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sun / Moon disc rising/sinking with altitude
+      const celestialY = lerp(h * 0.24, h * 0.72, altitude / 1000);
+      const sunAlpha = Math.max(0, 1 - altitude / 820);
+      if (sunAlpha > 0.02) {
+        const sg = ctx.createRadialGradient(w * 0.78, celestialY, 18, w * 0.78, celestialY, 190);
+        sg.addColorStop(0, `rgba(255, 250, 210, ${sunAlpha})`);
+        sg.addColorStop(0.32, `rgba(255, 226, 130, ${sunAlpha * 0.45})`);
+        sg.addColorStop(1, "rgba(255, 226, 130, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, celestialY, 190, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 248, 200, ${sunAlpha})`;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, celestialY, 46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ringed planet in Space biome
+      if (p.starA > 0.25) {
+        const pa = Math.min(1, (p.starA - 0.25) * 1.4);
+        const px = w * 0.2, py = h * 0.24;
+        ctx.save();
+        ctx.globalAlpha = pa;
+        const pg = ctx.createRadialGradient(px - 18, py - 16, 10, px, py, 64);
+        pg.addColorStop(0, "#7dd3fc");
+        pg.addColorStop(0.65, "#4f46e5");
+        pg.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, py, 56, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.55)";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 96, 20, -0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Twinkling Stars
+      if (p.starA > 0.02) {
+        for (const s of stars) {
+          const twinkle = 0.55 + 0.45 * Math.sin(time * 2.2 + s.tw);
+          ctx.fillStyle = `rgba(255, 255, 245, ${p.starA * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Soft drifting clouds
+      const cloudAlpha = lerp(0.82, 0.14, altitude / 1000);
+      for (const c of clouds) {
+        const cx = ((c.x + time * c.spd) % 1.32 - 0.16) * w;
+        const cy = c.y * h + (altitude * 0.06);
+        drawCloud(cx, cy, c.s, p.cloud, cloudAlpha);
+      }
+
+      // Distant hills fading downward as player climbs higher
+      if (p.hillA > 0.02) {
+        const offset = (altitude / 1000) * 260;
+        ctx.save();
+        ctx.globalAlpha = p.hillA;
+        ctx.fillStyle = "#5fb5a2";
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.quadraticCurveTo(w * 0.22, h * 0.72 + offset, w * 0.52, h * 0.86 + offset);
+        ctx.quadraticCurveTo(w * 0.82, h * 0.68 + offset, w, h * 0.84 + offset);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#3a8f7a";
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.quadraticCurveTo(w * 0.3, h * 0.8 + offset, w * 0.65, h * 0.92 + offset);
+        ctx.quadraticCurveTo(w * 0.88, h * 0.82 + offset, w, h * 0.9 + offset);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    render();
+  </script>
+</body>
+</html>

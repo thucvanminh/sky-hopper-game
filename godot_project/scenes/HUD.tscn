@@ -1,0 +1,160 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/HUD.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 620.0
+offset_bottom = 80.0
+theme_override_constants/separation = 16
+
+[node name="Row" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="AltBox" type="VBoxContainer" parent="TopBar/Row"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="TopBar/Row/AltBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "ALTITUDE"
+
+[node name="Val" type="Label" parent="TopBar/Row/AltBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.23, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+text = "0m"
+
+[node name="BiomeBox" type="VBoxContainer" parent="TopBar/Row"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="TopBar/Row/BiomeBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "BIOME"
+
+[node name="Val" type="Label" parent="TopBar/Row/BiomeBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = "Meadow"
+
+[node name="StarsBox" type="VBoxContainer" parent="TopBar/Row"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="TopBar/Row/StarsBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "STARS"
+
+[node name="Val" type="Label" parent="TopBar/Row/StarsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.92, 0.84, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+text = "0/0"
+
+[node name="TimeBox" type="VBoxContainer" parent="TopBar/Row"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="TopBar/Row/TimeBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "TIME"
+
+[node name="Val" type="Label" parent="TopBar/Row/TimeBox"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = "00:00"
+
+[node name="ProgressTrack" type="ColorRect" parent="."]
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -28.0
+offset_top = -180.0
+offset_right = -16.0
+offset_bottom = 180.0
+grow_horizontal = 0
+grow_vertical = 2
+color = Color(0.06, 0.09, 0.16, 0.55)
+
+[node name="Toast" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 96.0
+offset_right = 240.0
+offset_bottom = 132.0
+grow_horizontal = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+text = "Checkpoint!"
+
+[node name="WinOverlay" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -140.0
+offset_right = 220.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="WinOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="WinOverlay/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+text = "Summit 2000m!"
+
+[node name="WinList" type="Label" parent="WinOverlay/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "#1 Player — 00:00"
+
+[node name="Btns" type="HBoxContainer" parent="WinOverlay/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="PlayAgainBtn" type="Button" parent="WinOverlay/VBox/Btns"]
+layout_mode = 2
+text = "Play Again"
+
+[node name="LobbyBtn" type="Button" parent="WinOverlay/VBox/Btns"]
+layout_mode = 2
+text = "Back to Lobby"
