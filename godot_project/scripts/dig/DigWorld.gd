@@ -393,16 +393,27 @@ func _physics_process(delta: float) -> void:
 		_last_stratum = stratum
 		hud.show_banner("DEPTH %dm  •  %s" % [depth_rows, STRATA_NAMES[stratum]], Config.BLOCK_COLORS[stratum].lightened(0.45), 2.2)
 
-	# Smooth remote players
+	# Smooth remote players (frame-rate independent exponential smoothing + light dead reckoning)
+	var smooth_now_ms := Time.get_ticks_msec()
+	var smooth_a := 1.0 - exp(-18.0 * delta)
 	for pid in _remote_nodes.keys():
 		var info: Dictionary = _remote_nodes[pid]
 		var r: Node2D = info["root"]
 		var tgt: Vector2 = info["target"]
-		r.position = r.position.lerp(tgt, clampf(delta * 12.0, 0.0, 1.0))
+		var vel: Vector2 = info["vel"]
+		var age := clampf(float(smooth_now_ms - int(info["last_ms"])) / 1000.0, 0.0, 0.11)
+		var predicted := tgt + vel * age
+		r.position = r.position.lerp(predicted, smooth_a)
+		var sp_r: Sprite2D = info["sprite"]
+		var sq_cur: Vector2 = info["sq_cur"]
+		var sq_tgt: Vector2 = info["sq_tgt"]
+		sq_cur = sq_cur.lerp(sq_tgt, smooth_a)
+		info["sq_cur"] = sq_cur
+		sp_r.scale = Vector2(0.28 * sq_cur.x, 0.28 * sq_cur.y)
 
-	# Sync network state
+	# Sync network state (25 Hz for silky remote motion)
 	_net_timer += delta
-	if GameState.is_multiplayer and _net_timer >= 0.08:
+	if GameState.is_multiplayer and _net_timer >= 0.04:
 		_net_timer = 0.0
 		NetworkManager.send_state(
 			_pos.x, _pos.y, _facing, 0, 0, _sq_x, _sq_y,
@@ -612,11 +623,14 @@ func _on_remote_block_broken(gx: int, gy: int, tier: int, breaker_id: String) ->
 		_stats_dirty = true
 
 func _on_remote_state(pid: String, data: Dictionary) -> void:
+	var new_pos := Vector2(float(data.get("x", 0.0)), float(data.get("y", 0.0)))
+	var now_ms := Time.get_ticks_msec()
 	if not _remote_nodes.has(pid):
 		var root := Node2D.new()
+		root.position = new_pos
 		add_child(root)
 		var sp := Sprite2D.new()
-		sp.modulate = Color(1, 1, 1, 0.72)
+		sp.modulate = Color(1, 1, 1, 0.85)
 		sp.hframes = 6
 		sp.scale = Vector2(0.28, 0.28)
 		sp.texture = GameState.get_character_texture(0)
@@ -627,7 +641,8 @@ func _on_remote_state(pid: String, data: Dictionary) -> void:
 		var pk := Sprite2D.new()
 		pk.texture = _pickaxe_textures[Config.STARTING_PICKAXE_TIER]
 		pk.scale = Vector2(1.12, 1.12)
-		root.add_child(pk)
+		pk.offset = Vector2(24.0, -14.0)
+		sp.add_child(pk)
 		var r_name: String = pid
 		var r_color: int = 0
 		for p in GameState.room_players:
@@ -637,13 +652,38 @@ func _on_remote_state(pid: String, data: Dictionary) -> void:
 		var lbl := _make_name_label(r_name, r_color)
 		lbl.position = Vector2(-50, -34)
 		root.add_child(lbl)
-		_remote_nodes[pid] = { "root": root, "sprite": sp, "pick": pk, "lbl": lbl, "target": Vector2.ZERO }
+		_remote_nodes[pid] = {
+			"root": root,
+			"sprite": sp,
+			"pick": pk,
+			"lbl": lbl,
+			"target": new_pos,
+			"prev_pos": new_pos,
+			"vel": Vector2.ZERO,
+			"last_ms": now_ms,
+			"sq_cur": Vector2.ONE,
+			"sq_tgt": Vector2.ONE,
+		}
 	var info: Dictionary = _remote_nodes[pid]
-	info["target"] = Vector2(float(data.get("x", 0.0)), float(data.get("y", 0.0)))
+	var prev_pos: Vector2 = info["prev_pos"]
+	var r_root: Node2D = info["root"]
+	if new_pos.distance_to(prev_pos) > 220.0:
+		r_root.position = new_pos
+		info["vel"] = Vector2.ZERO
+	else:
+		var dt_s := float(now_ms - int(info["last_ms"])) / 1000.0
+		if dt_s >= 0.015 and dt_s <= 0.35:
+			var raw_vel := (new_pos - prev_pos) / dt_s
+			var cur_vel: Vector2 = info["vel"]
+			info["vel"] = cur_vel.lerp(raw_vel.limit_length(520.0), 0.45)
+	info["prev_pos"] = new_pos
+	info["target"] = new_pos
+	info["last_ms"] = now_ms
+	info["sq_tgt"] = Vector2(float(data.get("sq_x", 1.0)), float(data.get("sq_y", 1.0)))
 	var sp2: Sprite2D = info["sprite"]
 	var r_facing: int = 1 if int(data.get("facing", 1)) >= 0 else -1
 	sp2.flip_h = r_facing < 0
-	sp2.frame = int(data.get("frame", 0))
+	sp2.frame = clampi(int(data.get("frame", 0)), 0, 5)
 	var pk2: Sprite2D = info["pick"]
 	var pt: int = clampi(int(data.get("pickaxe_tier", 0)), 0, Config.TIER_COUNT - 1)
 	pk2.texture = _pickaxe_textures[pt]
@@ -651,8 +691,7 @@ func _on_remote_state(pid: String, data: Dictionary) -> void:
 	pk2.offset = Vector2(24.0 * float(r_facing), -14.0)
 	pk2.position = Vector2(45.0 * float(r_facing), 10.0)
 	pk2.rotation = -0.60 * float(r_facing)
-	var r2: Node2D = info["root"]
-	r2.visible = str(data.get("location", "mine")) == "mine"
+	r_root.visible = str(data.get("location", "mine")) == "mine"
 
 func _draw() -> void:
 	var ts: float = float(Config.TILE_SIZE)

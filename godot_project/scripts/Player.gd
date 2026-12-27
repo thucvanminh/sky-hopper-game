@@ -40,6 +40,10 @@ var _squash := Vector2.ONE
 var _anim_time: float = 0.0
 var _send_timer: float = 0.0
 var _remote_target := Vector2.ZERO
+var _remote_vel := Vector2.ZERO
+var _remote_prev_pos := Vector2.ZERO
+var _remote_last_packet_ms: int = 0
+var _remote_has_packet: bool = false
 var _remote_squash := Vector2.ONE
 var _remote_frame: int = 0
 
@@ -88,20 +92,42 @@ func warp_to_checkpoint() -> void:
 	_squash = Vector2(1.18, 0.84)
 
 func apply_remote_state(data: Dictionary) -> void:
-	_remote_target = Vector2(float(data.get("x", global_position.x)), float(data.get("y", global_position.y)))
+	var new_pos := Vector2(float(data.get("x", global_position.x)), float(data.get("y", global_position.y)))
+	var now_ms := Time.get_ticks_msec()
+	if not _remote_has_packet or new_pos.distance_to(_remote_target) > 260.0:
+		_remote_has_packet = true
+		global_position = new_pos
+		_remote_prev_pos = new_pos
+		_remote_vel = Vector2.ZERO
+	else:
+		var dt_s := float(now_ms - _remote_last_packet_ms) / 1000.0
+		if dt_s >= 0.015 and dt_s <= 0.35:
+			var raw_vel := (new_pos - _remote_prev_pos) / dt_s
+			_remote_vel = _remote_vel.lerp(raw_vel.limit_length(700.0), 0.45)
+		_remote_prev_pos = new_pos
+	_remote_last_packet_ms = now_ms
+	_remote_target = new_pos
 	facing = 1 if int(data.get("facing", 1)) >= 0 else -1
 	current_alt = int(data.get("alt", current_alt))
 	collected_stars = int(data.get("stars", collected_stars))
 	_remote_squash = Vector2(float(data.get("sq_x", 1.0)), float(data.get("sq_y", 1.0)))
 	_remote_frame = clampi(int(data.get("frame", 0)), 0, 5)
 
+func _process(delta: float) -> void:
+	if is_local or not _remote_has_packet:
+		return
+	# Dead-reckoning + frame-rate independent exponential smoothing for silky 60-144 FPS motion
+	var age := clampf(float(Time.get_ticks_msec() - _remote_last_packet_ms) / 1000.0, 0.0, 0.11)
+	var predicted := _remote_target + _remote_vel * age
+	var alpha := 1.0 - exp(-18.0 * delta)
+	global_position = global_position.lerp(predicted, alpha)
+	_squash = _squash.lerp(_remote_squash, alpha)
+	sprite.flip_h = facing < 0
+	sprite.frame = _remote_frame
+	sprite.scale = Vector2(BASE_SCALE * _squash.x, BASE_SCALE * _squash.y)
+
 func _physics_process(delta: float) -> void:
 	if not is_local:
-		global_position = global_position.lerp(_remote_target, clampf(delta * 14.0, 0.0, 1.0))
-		_squash = _squash.lerp(_remote_squash, clampf(delta * 14.0, 0.0, 1.0))
-		sprite.flip_h = facing < 0
-		sprite.frame = _remote_frame
-		sprite.scale = Vector2(BASE_SCALE * _squash.x, BASE_SCALE * _squash.y)
 		return
 
 	var input_dir := Input.get_axis("move_left", "move_right")
@@ -176,6 +202,6 @@ func _physics_process(delta: float) -> void:
 	sprite.scale = Vector2(BASE_SCALE * _squash.x, BASE_SCALE * _squash.y)
 
 	_send_timer += delta
-	if GameState.is_multiplayer and _send_timer >= 0.05:
+	if GameState.is_multiplayer and _send_timer >= 0.04:
 		_send_timer = 0.0
 		NetworkManager.send_state(global_position.x, global_position.y, facing, current_alt, collected_stars, _squash.x, _squash.y, anim_frame)
