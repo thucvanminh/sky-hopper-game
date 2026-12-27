@@ -18,7 +18,7 @@ signal dig_leaderboard_updated(entries: Array)
 signal game_ended(mode: String, leaderboard: Array)
 signal connection_error(message: String)
 
-const DEFAULT_RELAY_URL := "ws://127.0.0.1:8080"
+const DEFAULT_RELAY_URL := "wss://sky-hopper-relay.onrender.com"
 
 var relay_url: String = DEFAULT_RELAY_URL
 var socket: WebSocketPeer = WebSocketPeer.new()
