@@ -1,10 +1,18 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/Lobby.gd" id="1_lobby"]
 [ext_resource type="Texture2D" path="res://assets/sprites/blob_coral.png" id="2_char"]
 [ext_resource type="Script" path="res://scripts/LobbyBackdrop.gd" id="3_backdrop"]
 [ext_resource type="Texture2D" path="res://assets/sprites/lobby_card_dld.png" id="4_dld"]
 [ext_resource type="Texture2D" path="res://assets/sprites/lobby_card_dig.png" id="5_dig"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kb_platform_main.png" id="6_kb_plat"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kb_pixelator.png" id="7_kb_gun"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kb_heart_full.png" id="8_kb_heart"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kb_bullet_pixel.png" id="9_kb_bullet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_well.png" id="10_farm_well"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_crop_gimberry_2.png" id="11_farm_berry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_crop_corn_2.png" id="12_farm_corn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_soil_wet.png" id="13_farm_soil"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -34,23 +42,23 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/Card"]
 layout_mode = 2
-theme_override_constants/margin_left = 30
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 30
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="Center/Card/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 11
 
 [node name="HeaderBox" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="EyebrowWrap" type="CenterContainer" parent="Center/Card/Margin/VBox/HeaderBox"]
 layout_mode = 2
@@ -61,27 +69,29 @@ layout_mode = 2
 [node name="Eyebrow" type="Label" parent="Center/Card/Margin/VBox/HeaderBox/EyebrowWrap/EyebrowPill"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "★  2–4 PLAYERS  •  COZY ARCADE  ★"
+text = "*  2–4 PLAYERS  •  4 COZY MODES  *"
 
 [node name="Title" type="Label" parent="Center/Card/Margin/VBox/HeaderBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
-text = "Sky Hopper & Dig It Up"
+theme_override_font_sizes/font_size = 32
+text = "Sky Hopper Arcade"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="Center/Card/Margin/VBox/HeaderBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Choose how you want to play"
 horizontal_alignment = 1
 
 [node name="StepStart" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
-[node name="HeroStrip" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepStart"]
+[node name="HeroStrip" type="GridContainer" parent="Center/Card/Margin/VBox/StepStart"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
 
 [node name="DLDThumbPanel" type="PanelContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip"]
 layout_mode = 2
@@ -89,11 +99,11 @@ size_flags_horizontal = 3
 
 [node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="Tex" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel/ThumbVBox"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 128)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 texture = ExtResource("4_dld")
 expand_mode = 1
@@ -101,7 +111,7 @@ stretch_mode = 6
 
 [node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DLDThumbPanel/ThumbVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Don't Look Down  •  2000m"
 horizontal_alignment = 1
 
@@ -111,11 +121,11 @@ size_flags_horizontal = 3
 
 [node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="Tex" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel/ThumbVBox"]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 128)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 texture = ExtResource("5_dig")
 expand_mode = 1
@@ -123,12 +133,260 @@ stretch_mode = 6
 
 [node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/DigThumbPanel/ThumbVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Dig It Up  •  Ore & Shop"
 horizontal_alignment = 1
 
+[node name="KBThumbPanel" type="PanelContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Art" type="Control" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BG" type="ColorRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.11, 0.31, 1)
+
+[node name="Glow" type="ColorRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.42, 0.19, 0.50, 0.6)
+
+[node name="Plat" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -36.0
+offset_right = 90.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("6_kb_plat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gun" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -46.0
+offset_top = -22.0
+offset_right = 6.0
+offset_bottom = 16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_kb_gun")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bullet" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 18.0
+offset_top = -14.0
+offset_right = 38.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_kb_bullet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heart" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 34.0
+offset_bottom = 32.0
+mouse_filter = 2
+texture = ExtResource("8_kb_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/KBThumbPanel/ThumbVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Knockback  •  Arena PvP"
+horizontal_alignment = 1
+
+[node name="FarmThumbPanel" type="PanelContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ThumbVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Art" type="Control" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BG" type="ColorRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.16, 0.34, 0.24, 1)
+
+[node name="Grass" type="ColorRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.27, 0.52, 0.26, 0.85)
+
+[node name="SoilL" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -88.0
+offset_top = -28.0
+offset_right = -36.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("13_farm_soil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SoilR" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -28.0
+offset_right = 88.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("13_farm_soil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Well" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -68.0
+offset_right = 30.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("10_farm_well")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Berry" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -82.0
+offset_top = -60.0
+offset_right = -42.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("11_farm_berry")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Corn" type="TextureRect" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox/Art"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_top = -62.0
+offset_right = 82.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("12_farm_corn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cap" type="Label" parent="Center/Card/Margin/VBox/StepStart/HeroStrip/FarmThumbPanel/ThumbVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Farmchain  •  Co-op Farm"
+horizontal_alignment = 1
+
 [node name="OfflineBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Play Offline (Solo)"
@@ -138,14 +396,14 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="CreateStartBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart/RoomBtns"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "Create Room"
 
 [node name="JoinStartBtn" type="Button" parent="Center/Card/Margin/VBox/StepStart/RoomBtns"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
@@ -154,17 +412,19 @@ text = "Join Room"
 [node name="StepMode" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="ModeHeading" type="Label" parent="Center/Card/Margin/VBox/StepMode"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "Select a Game"
 horizontal_alignment = 1
 
-[node name="ModeRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
+[node name="ModeRow" type="GridContainer" parent="Center/Card/Margin/VBox/StepMode"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
 
 [node name="ModeDLDCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
 layout_mode = 2
@@ -173,11 +433,12 @@ mouse_default_cursor_shape = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 mouse_filter = 2
 
 [node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
-custom_minimum_size = Vector2(0, 162)
+clip_contents = true
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 mouse_filter = 2
 
@@ -200,29 +461,29 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -86.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 32.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 28.0
 grow_horizontal = 0
 mouse_filter = 2
 
 [node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox/PosterWrap/Badge"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "✓ SELECTED"
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 text = "Don't Look Down"
 horizontal_alignment = 1
 
 [node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDLDCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "CLIMB  •  0m → 2000m  •  4 BIOMES"
+theme_override_font_sizes/font_size = 11
+text = "CLIMB  •  0m -> 2000m  •  4 BIOMES"
 horizontal_alignment = 1
 
 [node name="ModeDigCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
@@ -232,11 +493,12 @@ mouse_default_cursor_shape = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 mouse_filter = 2
 
 [node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
-custom_minimum_size = Vector2(0, 162)
+clip_contents = true
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 mouse_filter = 2
 
@@ -260,34 +522,338 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -86.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 32.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 28.0
 grow_horizontal = 0
 mouse_filter = 2
 
 [node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox/PosterWrap/Badge"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "✓ SELECTED"
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 text = "Dig It Up"
 horizontal_alignment = 1
 
 [node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeDigCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "MINE  •  ORES & SHOP  •  PVP TIMER"
+theme_override_font_sizes/font_size = 11
+text = "MINE  •  ORES & SHOP  •  TIMER"
+horizontal_alignment = 1
+
+[node name="ModeKBCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BG" type="ColorRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.11, 0.31, 1)
+
+[node name="Horizon" type="ColorRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.45, 0.20, 0.52, 0.6)
+
+[node name="Plat" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -96.0
+offset_top = -38.0
+offset_right = 96.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("6_kb_plat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gun" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -52.0
+offset_top = -24.0
+offset_right = 6.0
+offset_bottom = 18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_kb_gun")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bullet" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 20.0
+offset_top = -14.0
+offset_right = 44.0
+offset_bottom = 10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_kb_bullet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heart" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 34.0
+offset_bottom = 32.0
+mouse_filter = 2
+texture = ExtResource("8_kb_heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 28.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox/PosterWrap/Badge"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Knockback"
+horizontal_alignment = 1
+
+[node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeKBCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "ARENA  •  FRAG & KO  •  LIVES"
+horizontal_alignment = 1
+
+[node name="ModeFarmCard" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="PosterWrap" type="Control" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BG" type="ColorRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.16, 0.34, 0.24, 1)
+
+[node name="Grass" type="ColorRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.27, 0.52, 0.26, 0.85)
+
+[node name="SoilL" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -94.0
+offset_top = -30.0
+offset_right = -38.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("13_farm_soil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SoilR" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = -30.0
+offset_right = 94.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("13_farm_soil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Well" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -32.0
+offset_top = -72.0
+offset_right = 32.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("10_farm_well")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Berry" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -88.0
+offset_top = -64.0
+offset_right = -44.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("11_farm_berry")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Corn" type="TextureRect" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = -66.0
+offset_right = 88.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("12_farm_corn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="PanelContainer" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -86.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 28.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Txt" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox/PosterWrap/Badge"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "SELECTED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Farmchain Co-op"
+horizontal_alignment = 1
+
+[node name="Tag" type="Label" parent="Center/Card/Margin/VBox/StepMode/ModeRow/ModeFarmCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "CO-OP  •  CROPS & RESEARCH  •  TIMER"
 horizontal_alignment = 1
 
 [node name="ModeDescLabel" type="Label" parent="Center/Card/Margin/VBox/StepMode"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Climb to 2000m across 4 biomes. Don't look down!"
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -298,11 +864,12 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="DurLbl" type="Label" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
+custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 text = "Match Time:"
 
 [node name="Dur5Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -310,30 +877,258 @@ button_pressed = true
 text = "5 min"
 
 [node name="Dur10Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "10 min"
 
 [node name="Dur15Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/DurationRow"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 text = "15 min"
+
+[node name="LivesRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LivesLbl" type="Label" parent="Center/Card/Margin/VBox/StepMode/LivesRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+text = "Lives:"
+
+[node name="Lives3Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/LivesRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "3 lives"
+
+[node name="Lives5Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/LivesRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "5 lives"
+
+[node name="Lives7Btn" type="Button" parent="Center/Card/Margin/VBox/StepMode/LivesRow"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "7 lives"
 
 [node name="ModeNav" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepMode"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="ModeBackBtn" type="Button" parent="Center/Card/Margin/VBox/StepMode/ModeNav"]
-custom_minimum_size = Vector2(124, 46)
+custom_minimum_size = Vector2(124, 44)
 layout_mode = 2
 text = "Back"
 
 [node name="ModeNextBtn" type="Button" parent="Center/Card/Margin/VBox/StepMode/ModeNav"]
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Next: Name & Color"
+
+[node name="StepLearn" type="VBoxContainer" parent="Center/Card/Margin/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="PlayStyleRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepLearn"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlayStyleBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/PlayStyleRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+theme_override_font_sizes/font_size = 15
+text = "Play (Arcade)"
+
+[node name="LearnStyleBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/PlayStyleRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_font_sizes/font_size = 15
+text = "Learn (Questions + Energy)"
+
+[node name="StyleDescLabel" type="Label" parent="Center/Card/Margin/VBox/StepLearn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Pure arcade fun — move, jump, and play with unlimited energy."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="LearnEditor" type="PanelContainer" parent="Center/Card/Margin/VBox/StepLearn"]
+visible = false
+layout_mode = 2
+
+[node name="EditorVBox" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabManualBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/TabRow"]
+custom_minimum_size = Vector2(120, 34)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+theme_override_font_sizes/font_size = 13
+text = "Manual"
+
+[node name="TabCsvBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/TabRow"]
+custom_minimum_size = Vector2(180, 34)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 13
+text = "Import CSV (Gimkit)"
+
+[node name="QCountLabel" type="Label" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/TabRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "0 / 100 questions ready"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="ManualPanel" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="QInput" type="LineEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+placeholder_text = "Question (e.g. What is the capital of France?)"
+max_length = 220
+
+[node name="AnsGrid" type="GridContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="CorrectInput" type="LineEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/AnsGrid"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Correct answer *"
+max_length = 100
+
+[node name="Wrong1Input" type="LineEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/AnsGrid"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Wrong 1 *"
+max_length = 100
+
+[node name="Wrong2Input" type="LineEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/AnsGrid"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Wrong 2 (optional)"
+max_length = 100
+
+[node name="Wrong3Input" type="LineEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/AnsGrid"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Wrong 3 (optional)"
+max_length = 100
+
+[node name="ManualActionRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AddQBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/ManualActionRow"]
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "+ Add Question"
+
+[node name="ClearQBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/ManualActionRow"]
+custom_minimum_size = Vector2(100, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Clear All"
+
+[node name="QScroll" type="ScrollContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel"]
+custom_minimum_size = Vector2(0, 114)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="QList" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/ManualPanel/QScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="CsvPanel" type="VBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CsvBtnRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChooseCsvBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel/CsvBtnRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Choose CSV / TSV File"
+
+[node name="TemplateCsvBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel/CsvBtnRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Load Sample Template"
+
+[node name="ParseCsvBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel/CsvBtnRow"]
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Parse CSV"
+
+[node name="CsvTextEdit" type="TextEdit" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel"]
+custom_minimum_size = Vector2(0, 148)
+layout_mode = 2
+placeholder_text = "Paste Gimkit CSV or TSV here:\nQuestion,Correct Answer,Incorrect 1,Incorrect 2,Incorrect 3"
+wrap_mode = 1
+
+[node name="CsvWarnLabel" type="Label" parent="Center/Card/Margin/VBox/StepLearn/LearnEditor/EditorVBox/CsvPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Supports .csv and .tsv files (1–100 questions)."
+autowrap_mode = 2
+
+[node name="LearnNav" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepLearn"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LearnBackBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnNav"]
+custom_minimum_size = Vector2(124, 44)
+layout_mode = 2
+text = "Back"
+
+[node name="LearnNextBtn" type="Button" parent="Center/Card/Margin/VBox/StepLearn/LearnNav"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
@@ -425,7 +1220,7 @@ text = "Room Code:"
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "5-CHAR CODE"
+placeholder_text = "5-DIGIT CODE"
 max_length = 5
 
 [node name="RelayRow" type="HBoxContainer" parent="Center/Card/Margin/VBox/StepProfile"]

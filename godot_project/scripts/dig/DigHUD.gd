@@ -166,7 +166,7 @@ func show_results(entries: Array) -> void:
 	var lines: Array[String] = []
 	for i in range(entries.size()):
 		var e: Dictionary = entries[i]
-		var crown := "👑 " if i == 0 else ""
+		var crown := "#1 " if i == 0 else ""
 		lines.append("%s#%d %s — $%d  (%s, %d mined)" % [
 			crown,
 			i + 1,

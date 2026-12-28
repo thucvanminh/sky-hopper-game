@@ -130,7 +130,16 @@ func _physics_process(delta: float) -> void:
 	if not is_local:
 		return
 
-	var input_dir := Input.get_axis("move_left", "move_right")
+	var learn_mode: bool = GameState.is_learn_mode()
+	var frozen_for_quiz: bool = learn_mode and GameState.is_answering_quiz
+	var out_of_energy: bool = learn_mode and not GameState.has_energy()
+
+	var input_dir: float = 0.0
+	if not frozen_for_quiz and not out_of_energy:
+		input_dir = Input.get_axis("move_left", "move_right")
+		if learn_mode and absf(input_dir) > 0.1:
+			GameState.consume_energy(GameState.ENERGY_COST_MOVE_PER_SEC * delta)
+
 	var accel := GROUND_ACCEL if is_on_floor() else AIR_ACCEL
 	if input_dir != 0.0:
 		velocity.x = clampf(velocity.x + input_dir * accel * delta, -MOVE_SPEED, MOVE_SPEED)
@@ -145,13 +154,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 
-	if Input.is_action_just_pressed("jump"):
+	if frozen_for_quiz or out_of_energy:
+		_jump_buf = 0.0
+	elif Input.is_action_just_pressed("jump"):
 		_jump_buf = 0.13
 	elif _jump_buf > 0.0:
 		_jump_buf = maxf(0.0, _jump_buf - delta)
 
 	if _jump_buf > 0.0:
-		if _coyote > 0.0:
+		var can_pay_jump: bool = (not learn_mode) or GameState.has_energy(GameState.ENERGY_COST_JUMP)
+		if not can_pay_jump:
+			_jump_buf = 0.0
+		elif _coyote > 0.0:
+			if learn_mode:
+				GameState.consume_energy(GameState.ENERGY_COST_JUMP)
 			velocity.y = JUMP_VEL
 			_coyote = 0.0
 			_jumps_left = 1
@@ -159,6 +175,8 @@ func _physics_process(delta: float) -> void:
 			_squash = Vector2(0.82, 1.24)
 			AudioManager.play_jump()
 		elif _jumps_left > 0:
+			if learn_mode:
+				GameState.consume_energy(GameState.ENERGY_COST_JUMP)
 			velocity.y = DOUBLE_JUMP_VEL
 			_jumps_left -= 1
 			_jump_buf = 0.0

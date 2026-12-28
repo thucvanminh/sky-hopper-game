@@ -6,7 +6,10 @@
   "main": "server.mjs",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node smoke_test.mjs && node dig_room_test.mjs"
+    "test:kb": "node knockback_room_test.mjs",
+    "test:farm": "node farm_room_test.mjs",
+    "test:learn": "node learn_room_test.mjs",
+    "test": "node smoke_test.mjs && node dig_room_test.mjs && node knockback_room_test.mjs && node farm_room_test.mjs && node learn_room_test.mjs"
   },
   "dependencies": {
     "ws": "^8.18.0"

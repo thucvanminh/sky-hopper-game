@@ -68,3 +68,30 @@ func play_teleport() -> void:
 
 func play_drop() -> void:
 	_beep(280.0, 140.0, 0.09, 0.16)
+
+# Knockback SFX
+func play_kb_shoot() -> void:
+	_beep(760.0, 320.0, 0.07, 0.18)
+
+func play_kb_hit(fragility: float = 0.0) -> void:
+	var boost: float = clampf(fragility / 250.0, 0.0, 1.0)
+	_beep(190.0 + boost * 140.0, 90.0 + boost * 40.0, 0.09 + boost * 0.05, 0.22 + boost * 0.06)
+
+func play_kb_ko() -> void:
+	_beep(420.0, 110.0, 0.28, 0.28)
+
+func play_kb_respawn() -> void:
+	_beep(340.0, 680.0, 0.18, 0.20)
+
+# Farmchain SFX
+func play_farm_plant() -> void:
+	_beep(260.0, 420.0, 0.09, 0.18)
+
+func play_farm_water() -> void:
+	_beep(520.0, 360.0, 0.12, 0.16)
+
+func play_farm_harvest() -> void:
+	_beep(560.0, 980.0, 0.12, 0.22)
+
+func play_farm_research() -> void:
+	_beep(480.0, 1280.0, 0.24, 0.24)

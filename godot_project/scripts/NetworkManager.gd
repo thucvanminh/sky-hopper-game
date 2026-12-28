@@ -15,10 +15,18 @@ signal star_picked(star_id: int)
 signal dig_block_updated(gx: int, gy: int, hp: int, max_hp: int)
 signal dig_block_broken(gx: int, gy: int, tier: int, breaker_id: String)
 signal dig_leaderboard_updated(entries: Array)
+signal kb_shot_received(shooter_id: String, data: Dictionary)
+signal kb_hit_applied(data: Dictionary)
+signal kb_ko_applied(data: Dictionary)
+signal kb_stats_updated(players_stats: Array)
+signal farm_state_synced(state: Dictionary)
+signal farm_plot_updated(plot_idx: int, plot_data: Dictionary)
+signal farm_hud_updated(state: Dictionary)
 signal game_ended(mode: String, leaderboard: Array)
 signal connection_error(message: String)
 
 const DEFAULT_RELAY_URL := "wss://sky-hopper-relay.onrender.com"
+const QuestionBankScript := preload("res://scripts/quiz/QuestionBank.gd")
 
 var relay_url: String = DEFAULT_RELAY_URL
 var socket: WebSocketPeer = WebSocketPeer.new()
@@ -31,21 +39,45 @@ func _ready() -> void:
 		if typeof(q) == TYPE_STRING and q != "":
 			relay_url = q
 
+var _connected_url: String = ""
+
 func set_relay_url(url: String) -> void:
-	relay_url = url.strip_edges()
+	var clean := url.strip_edges()
+	if clean != relay_url:
+		relay_url = clean
+		if _connected_url != "" and _connected_url != relay_url:
+			disconnect_relay()
 
 func is_socket_open() -> bool:
 	return _connected and socket.get_ready_state() == WebSocketPeer.STATE_OPEN
 
+func pre_connect() -> void:
+	if relay_url == "":
+		return
+	var st := socket.get_ready_state()
+	if _connected_url == relay_url and (st == WebSocketPeer.STATE_OPEN or st == WebSocketPeer.STATE_CONNECTING):
+		return
+	socket = WebSocketPeer.new()
+	_connected = false
+	_connected_url = relay_url
+	var err := socket.connect_to_url(relay_url)
+	if err != OK:
+		_connected_url = ""
+
 func connect_and_send(action: Dictionary) -> void:
 	_pending_action = action
-	if is_socket_open():
+	if is_socket_open() and _connected_url == relay_url:
 		_send_json(action)
 		_pending_action = {}
 		return
+	if _connected_url == relay_url and socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
+		return
 	socket = WebSocketPeer.new()
+	_connected = false
+	_connected_url = relay_url
 	var err := socket.connect_to_url(relay_url)
 	if err != OK:
+		_connected_url = ""
 		connection_error.emit("Could not connect to server: %s" % relay_url)
 		_pending_action = {}
 
@@ -54,14 +86,28 @@ func disconnect_relay() -> void:
 	if socket.get_ready_state() == WebSocketPeer.STATE_OPEN or socket.get_ready_state() == WebSocketPeer.STATE_CONNECTING:
 		socket.close()
 	_connected = false
+	_connected_url = ""
 
-func create_room(player_name: String, color_index: int, mode: String, duration_sec: int = 300) -> void:
+func create_room(
+	player_name: String,
+	color_index: int,
+	mode: String,
+	duration_sec: int = 300,
+	lives: int = 5,
+	play_style: String = "play",
+	questions: Array = [],
+	energy_per_question: float = 35.0
+) -> void:
 	connect_and_send({
 		"type": "create_room",
 		"name": player_name,
 		"color_index": color_index,
 		"mode": mode,
 		"duration_sec": duration_sec,
+		"lives": lives,
+		"play_style": play_style,
+		"questions": questions,
+		"energy_per_question": energy_per_question,
 	})
 
 func join_room(code: String, player_name: String, color_index: int) -> void:
@@ -72,12 +118,13 @@ func join_room(code: String, player_name: String, color_index: int) -> void:
 		"color_index": color_index,
 	})
 
-func set_room_mode(mode: String, duration_sec: int = 300) -> void:
+func set_room_mode(mode: String, duration_sec: int = 300, lives: int = 5) -> void:
 	if is_socket_open() and GameState.is_host and GameState.room_code != "":
 		_send_json({
 			"type": "set_mode",
 			"mode": mode,
 			"duration_sec": duration_sec,
+			"lives": lives,
 		})
 
 func update_profile(player_name: String, color_index: int) -> void:
@@ -155,6 +202,82 @@ func send_summit_reached(time_sec: float, stars: int) -> void:
 			"stars": stars,
 		})
 
+# Knockback senders
+func send_kb_shot(x: float, y: float, vx: float, vy: float, frag: float, power: float) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "kb_shot",
+			"x": snappedf(x, 0.5),
+			"y": snappedf(y, 0.5),
+			"vx": snappedf(vx, 0.5),
+			"vy": snappedf(vy, 0.5),
+			"frag": snappedf(frag, 0.1),
+			"power": snappedf(power, 0.5),
+		})
+
+func send_kb_hit(victim_id: String, frag_delta: float, power: float, dir_x: float, dir_y: float) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "kb_hit",
+			"victim_id": victim_id,
+			"frag_delta": snappedf(frag_delta, 0.1),
+			"power": snappedf(power, 0.5),
+			"dir_x": snappedf(dir_x, 0.001),
+			"dir_y": snappedf(dir_y, 0.001),
+		})
+
+func send_kb_ko(victim_id: String) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "kb_ko",
+			"victim_id": victim_id,
+		})
+
+func send_kb_upgrade(branch: String) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "kb_upgrade",
+			"branch": branch,
+		})
+
+# Farmchain Co-op senders
+func send_farm_water_refill() -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({ "type": "farm_water_refill" })
+
+func send_farm_plot_plant(plot_idx: int, crop_id: String) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "farm_plot_plant",
+			"plot_idx": plot_idx,
+			"crop_id": crop_id,
+		})
+
+func send_farm_plot_harvest(plot_idx: int) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "farm_plot_harvest",
+			"plot_idx": plot_idx,
+		})
+
+func send_farm_sell_all() -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({ "type": "farm_sell_all" })
+
+func send_farm_research_unlock(crop_id: String) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "farm_research_unlock",
+			"crop_id": crop_id,
+		})
+
+func send_farm_upgrade_buy(branch: String) -> void:
+	if is_socket_open() and GameState.is_multiplayer:
+		_send_json({
+			"type": "farm_upgrade_buy",
+			"branch": branch,
+		})
+
 func _send_json(payload: Dictionary) -> void:
 	socket.send_text(JSON.stringify(payload))
 
@@ -163,7 +286,10 @@ func _process(_delta: float) -> void:
 	if st == WebSocketPeer.STATE_CLOSED:
 		if _connected:
 			_connected = false
+			_connected_url = ""
 			disconnected_from_relay.emit()
+		elif _connected_url != "":
+			_connected_url = ""
 		return
 
 	socket.poll()
@@ -188,6 +314,15 @@ func _sync_room_meta(msg: Dictionary) -> void:
 			GameState.game_mode = m
 	if msg.has("duration_sec"):
 		GameState.match_duration_sec = int(msg.get("duration_sec", 300))
+	if msg.has("lives"):
+		GameState.match_lives = int(msg.get("lives", 5))
+	if msg.has("play_style"):
+		var ps: String = str(msg.get("play_style", GameState.PLAY_STYLE_PLAY))
+		GameState.play_style = GameState.PLAY_STYLE_LEARN if ps == GameState.PLAY_STYLE_LEARN else GameState.PLAY_STYLE_PLAY
+	if msg.has("energy_per_question"):
+		GameState.energy_per_question = clampf(float(msg.get("energy_per_question", GameState.ENERGY_PER_QUESTION_DEFAULT)), 5.0, 500.0)
+	if msg.has("questions") and typeof(msg.get("questions")) == TYPE_ARRAY:
+		GameState.question_bank = QuestionBankScript.sanitize_questions(msg.get("questions"))
 	if msg.has("phase"):
 		GameState.room_phase = str(msg.get("phase", "lobby"))
 	if msg.has("ends_at") and msg.get("ends_at") != null:
@@ -248,6 +383,22 @@ func _handle_message(msg: Dictionary) -> void:
 			)
 		"dig_leaderboard":
 			dig_leaderboard_updated.emit(msg.get("entries", []))
+		"kb_shot":
+			var sid := str(msg.get("id", ""))
+			if sid != "" and sid != GameState.local_player_id:
+				kb_shot_received.emit(sid, msg)
+		"kb_hit_applied":
+			kb_hit_applied.emit(msg)
+		"kb_ko_applied":
+			kb_ko_applied.emit(msg)
+		"kb_stats_updated":
+			kb_stats_updated.emit(msg.get("players", []))
+		"farm_state_sync":
+			farm_state_synced.emit(msg)
+		"farm_plot_updated":
+			farm_plot_updated.emit(int(msg.get("plot_idx", -1)), msg.get("plot", {}))
+		"farm_hud_updated":
+			farm_hud_updated.emit(msg)
 		"game_ended":
 			GameState.room_phase = "ended"
 			game_ended.emit(str(msg.get("mode", GameState.game_mode)), msg.get("leaderboard", []))

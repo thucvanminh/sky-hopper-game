@@ -4,8 +4,39 @@ import { WebSocketServer } from "ws";
 
 const PORT = Number(process.env.PORT || 8080);
 const MAX_PLAYERS = 4;
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // excludes O/0/I/1
-const VALID_MODES = new Set(["dont_look_down", "dig_it_up"]);
+const CODE_ALPHABET = "0123456789"; // 5-digit numeric room code
+const VALID_MODES = new Set(["dont_look_down", "dig_it_up", "knockback", "farmchain"]);
+const MAX_QUESTIONS = 100;
+
+const KB_UPGRADE_COSTS = {
+  force: [60, 120, 220, 350],
+  fire_rate: [60, 120, 220, 350],
+  mag_size: [50, 100, 180, 300],
+  reload: [50, 100, 180, 300],
+};
+const KB_MAX_UPGRADE_LEVEL = 5;
+const KB_FRAG_CAP = 999;
+const KB_KO_CREDIT_WINDOW_MS = 6000;
+const KB_RESPAWN_INVULN_MS = 2000;
+
+const FARM_PLOT_COUNT = 40;
+const FARM_CROPS = {
+  corn: { seed: 0, sell: 5, research_cost: 0, research_gain: 5, grow: 4.0, water: 1 },
+  wheat: { seed: 25, sell: 50, research_cost: 25, research_gain: 10, grow: 5.0, water: 1 },
+  potato: { seed: 150, sell: 300, research_cost: 75, research_gain: 18, grow: 6.0, water: 2 },
+  grapes: { seed: 750, sell: 1500, research_cost: 150, research_gain: 28, grow: 7.0, water: 2 },
+  raspberry: { seed: 4000, sell: 8000, research_cost: 260, research_gain: 42, grow: 8.0, water: 3 },
+  watermelon: { seed: 20000, sell: 40000, research_cost: 400, research_gain: 65, grow: 9.0, water: 3 },
+  coffee: { seed: 100000, sell: 200000, research_cost: 600, research_gain: 95, grow: 10.0, water: 4 },
+  orange: { seed: 500000, sell: 1000000, research_cost: 850, research_gain: 140, grow: 11.5, water: 4 },
+  gimberry: { seed: 5000000, sell: 25000000, research_cost: 1200, research_gain: 250, grow: 13.0, water: 5 },
+};
+const FARM_UPGRADE_COSTS = {
+  water_tank: [100, 800, 6000, 50000],
+  growth_speed: [150, 1200, 9000, 75000],
+  sell_mult: [200, 1500, 12000, 100000],
+};
+const FARM_MAX_UPGRADE_LEVEL = 5;
 
 const rooms = new Map();
 
@@ -38,11 +69,40 @@ function serializePlayers(room) {
 function serializeRoomMeta(room) {
   return {
     mode: room.mode,
+    play_style: room.playStyle,
+    energy_per_question: room.energyPerQuestion ?? 35,
+    question_count: room.questions.length,
     duration_sec: room.durationSec,
+    lives: room.lives,
     phase: room.phase,
     started_at: room.startedAt,
     ends_at: room.endsAt,
   };
+}
+
+function sanitizeQuestions(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const item of rawList) {
+    if (out.length >= MAX_QUESTIONS) break;
+    if (!item || typeof item !== "object") continue;
+    const q = String(item.q ?? item.question ?? "").trim().slice(0, 220);
+    const correct = String(item.correct ?? item.answer ?? "").trim().slice(0, 100);
+    if (!q || !correct) continue;
+    const rawWrong = Array.isArray(item.wrong) ? item.wrong : [];
+    const seen = new Set();
+    const wrong = [];
+    for (const candidate of rawWrong) {
+      if (wrong.length >= 3) break;
+      const w = String(candidate ?? "").trim().slice(0, 100);
+      if (!w || w === correct || seen.has(w)) continue;
+      seen.add(w);
+      wrong.push(w);
+    }
+    if (wrong.length < 1) continue;
+    out.push({ q, correct, wrong });
+  }
+  return out;
 }
 
 function broadcast(room, payload, excludeId = null) {
@@ -68,7 +128,185 @@ function cleanColor(raw) {
 function cleanDuration(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 300;
+  if (Math.floor(n) <= 0) return 0; // 0 = Unlimited duration
   return Math.max(10, Math.min(3600, Math.floor(n)));
+}
+
+function cleanLives(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 5;
+  return Math.max(1, Math.min(10, Math.floor(n)));
+}
+
+function makeEmptyPlot() {
+  return { state: "empty", crop_id: "", planted_at_ms: 0, ready_at_ms: 0 };
+}
+
+function makeKbPlayerState(lives) {
+  return {
+    lives,
+    fragility: 0,
+    kills: 0,
+    coins: 0,
+    alive: true,
+    lastAttackerId: null,
+    lastHitAt: 0,
+    invulnUntil: 0,
+    upgrades: { force: 1, fire_rate: 1, mag_size: 1, reload: 1 },
+  };
+}
+
+function initKnockbackState(room) {
+  const players = new Map();
+  for (const p of room.players.values()) {
+    players.set(p.id, makeKbPlayerState(room.lives));
+  }
+  room.kb = {
+    players,
+    initialPlayerCount: room.players.size,
+  };
+}
+
+function serializeKbStats(room) {
+  if (!room.kb) return [];
+  return [...room.players.values()].map((p) => {
+    const st = room.kb.players.get(p.id) || makeKbPlayerState(room.lives);
+    return {
+      id: p.id,
+      name: p.name,
+      color_index: p.colorIndex,
+      lives: st.lives,
+      fragility: st.fragility,
+      kills: st.kills,
+      coins: st.coins,
+      alive: st.alive,
+      invuln_until: st.invulnUntil,
+      upgrades: { ...st.upgrades },
+    };
+  });
+}
+
+function buildKnockbackLeaderboard(room) {
+  const entries = serializeKbStats(room);
+  entries.sort((a, b) => {
+    if (a.alive !== b.alive) return a.alive ? -1 : 1;
+    if (a.lives !== b.lives) return b.lives - a.lives;
+    if (a.kills !== b.kills) return b.kills - a.kills;
+    if (a.fragility !== b.fragility) return a.fragility - b.fragility;
+    if (a.coins !== b.coins) return b.coins - a.coins;
+    return a.id.localeCompare(b.id);
+  });
+  return entries;
+}
+
+function endKnockbackRoom(room) {
+  if (!room || room.phase === "ended") return;
+  room.phase = "ended";
+  if (room.endTimer) {
+    clearTimeout(room.endTimer);
+    room.endTimer = null;
+  }
+  broadcast(room, {
+    type: "game_ended",
+    mode: "knockback",
+    leaderboard: buildKnockbackLeaderboard(room),
+  });
+}
+
+function initFarmState(room) {
+  const contributions = new Map();
+  for (const p of room.players.values()) {
+    contributions.set(p.id, { harvests: 0, sold_value: 0 });
+  }
+  room.farm = {
+    money: 0,
+    water: 20,
+    water_max: 20,
+    research: 0,
+    unlocked_crops: ["corn"],
+    harvested_bag: {},
+    total_harvested: 0,
+    upgrades: { water_tank: 1, growth_speed: 1, sell_mult: 1 },
+    plots: Array.from({ length: FARM_PLOT_COUNT }, () => makeEmptyPlot()),
+    contributions,
+  };
+}
+
+function serializeFarmHud(room) {
+  const f = room.farm;
+  const contributions = {};
+  for (const [pid, c] of f.contributions.entries()) {
+    const p = room.players.get(pid);
+    contributions[pid] = {
+      id: pid,
+      name: p ? p.name : "Player",
+      color_index: p ? p.colorIndex : 0,
+      harvests: c.harvests,
+      sold_value: c.sold_value,
+    };
+  }
+  return {
+    money: f.money,
+    water: f.water,
+    water_max: f.water_max,
+    research: f.research,
+    unlocked_crops: [...f.unlocked_crops],
+    harvested_bag: { ...f.harvested_bag },
+    total_harvested: f.total_harvested,
+    upgrades: { ...f.upgrades },
+    contributions,
+  };
+}
+
+function buildFarmLeaderboard(room) {
+  const f = room.farm;
+  const teamMoney = f ? f.money : 0;
+  const teamTotalHarvested = f ? f.total_harvested : 0;
+  const teamResearch = f ? f.research : 0;
+  const unlockedCount = f ? f.unlocked_crops.length : 1;
+  const entries = [...room.players.values()].map((p) => {
+    const c = f?.contributions.get(p.id) || { harvests: 0, sold_value: 0 };
+    return {
+      id: p.id,
+      name: p.name,
+      color_index: p.colorIndex,
+      harvests: c.harvests,
+      sold_value: c.sold_value,
+      team_money: teamMoney,
+      team_total_harvested: teamTotalHarvested,
+      team_research: teamResearch,
+      unlocked_crops_count: unlockedCount,
+    };
+  });
+  entries.sort((a, b) => {
+    if (a.sold_value !== b.sold_value) return b.sold_value - a.sold_value;
+    if (a.harvests !== b.harvests) return b.harvests - a.harvests;
+    return a.id.localeCompare(b.id);
+  });
+  return entries;
+}
+
+function endFarmRoom(room) {
+  if (!room || room.phase === "ended") return;
+  room.phase = "ended";
+  if (room.endTimer) {
+    clearTimeout(room.endTimer);
+    room.endTimer = null;
+  }
+  broadcast(room, {
+    type: "game_ended",
+    mode: "farmchain",
+    leaderboard: buildFarmLeaderboard(room),
+  });
+}
+
+function resetModeState(room) {
+  room.dig = null;
+  room.kb = null;
+  room.farm = null;
+  if (room.mode === "dig_it_up") initDigState(room);
+  else if (room.mode === "knockback") initKnockbackState(room);
+  else if (room.mode === "farmchain") initFarmState(room);
 }
 
 function buildDigLeaderboard(room) {
@@ -137,7 +375,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, { "Content-Type": "text/plain" });
-  res.end("Sky Hopper / Dig It Up WebSocket Relay is running.\n");
+  res.end("Sky Hopper / Dig It Up / Knockback / Farmchain WebSocket Relay is running.\n");
 });
 
 const wss = new WebSocketServer({ server });
@@ -164,7 +402,19 @@ wss.on("connection", (ws) => {
           send(ws, {
             type: "error",
             code: "INVALID_MODE",
-            message: "Please choose either dont_look_down or dig_it_up.",
+            message: "Please choose one of: dont_look_down, dig_it_up, knockback, farmchain.",
+          });
+          return;
+        }
+        const playStyle = msg.play_style === "learn" ? "learn" : "play";
+        const rawEpq = Number(msg.energy_per_question);
+        const energyPerQuestion = Number.isFinite(rawEpq) ? Math.max(5, Math.min(500, Math.round(rawEpq))) : 35;
+        const questions = playStyle === "learn" ? sanitizeQuestions(msg.questions) : [];
+        if (playStyle === "learn" && questions.length < 1) {
+          send(ws, {
+            type: "error",
+            code: "EMPTY_QUESTIONS",
+            message: "Learn mode requires at least 1 valid question.",
           });
           return;
         }
@@ -174,7 +424,11 @@ wss.on("connection", (ws) => {
           code,
           hostId: id,
           mode,
+          playStyle,
+          energyPerQuestion,
+          questions,
           durationSec: cleanDuration(msg.duration_sec),
+          lives: cleanLives(msg.lives),
           phase: "lobby",
           started: false,
           startedAt: null,
@@ -183,30 +437,23 @@ wss.on("connection", (ws) => {
           seed: Math.floor(Math.random() * 9000000) + 100000,
           players: new Map(),
           dig: null,
+          kb: null,
+          farm: null,
         };
-        if (mode === "dig_it_up") {
-          initDigState(room);
-        }
         room.players.set(id, {
           id,
           ws,
           name: cleanName(msg.name),
           colorIndex: cleanColor(msg.color_index),
         });
-        if (room.dig) {
-          room.dig.stats.set(id, {
-            cash: 0,
-            pickaxe_tier: 1,
-            total_blocks_mined: 0,
-            location: "mine",
-          });
-        }
+        resetModeState(room);
         rooms.set(code, room);
         currentRoom = room;
         send(ws, {
           type: "room_created",
           code,
           ...serializeRoomMeta(room),
+          ...(room.playStyle === "learn" ? { questions: room.questions } : {}),
           players: serializePlayers(room),
         });
         break;
@@ -231,11 +478,10 @@ wss.on("connection", (ws) => {
         if (msg.duration_sec !== undefined) {
           currentRoom.durationSec = cleanDuration(msg.duration_sec);
         }
-        if (mode === "dig_it_up") {
-          initDigState(currentRoom);
-        } else {
-          currentRoom.dig = null;
+        if (msg.lives !== undefined) {
+          currentRoom.lives = cleanLives(msg.lives);
         }
+        resetModeState(currentRoom);
         broadcast(currentRoom, {
           type: "room_state",
           ...serializeRoomMeta(currentRoom),
@@ -270,6 +516,12 @@ wss.on("connection", (ws) => {
             location: "mine",
           });
         }
+        if (room.kb) {
+          room.kb.players.set(id, makeKbPlayerState(room.lives));
+        }
+        if (room.farm) {
+          room.farm.contributions.set(id, { harvests: 0, sold_value: 0 });
+        }
         currentRoom = room;
         const players = serializePlayers(room);
         send(ws, {
@@ -277,11 +529,13 @@ wss.on("connection", (ws) => {
           code,
           is_host: id === room.hostId,
           ...serializeRoomMeta(room),
+          ...(room.playStyle === "learn" ? { questions: room.questions } : {}),
           players,
         });
         broadcast(room, {
           type: "room_state",
           ...serializeRoomMeta(room),
+          ...(room.playStyle === "learn" ? { questions: room.questions } : {}),
           players,
         }, id);
         if (room.started) {
@@ -289,7 +543,20 @@ wss.on("connection", (ws) => {
             type: "game_started",
             seed: room.seed,
             ...serializeRoomMeta(room),
+            ...(room.playStyle === "learn" ? { questions: room.questions } : {}),
           });
+          if (room.mode === "knockback" && room.kb) {
+            send(ws, {
+              type: "kb_stats_updated",
+              players: serializeKbStats(room),
+            });
+          } else if (room.mode === "farmchain" && room.farm) {
+            send(ws, {
+              type: "farm_state_sync",
+              ...serializeFarmHud(room),
+              plots: room.farm.plots.map((pl) => ({ ...pl })),
+            });
+          }
         }
         break;
       }
@@ -318,12 +585,31 @@ wss.on("connection", (ws) => {
         currentRoom.seed = Number.isFinite(Number(msg.seed))
           ? Math.floor(Number(msg.seed))
           : Math.floor(Math.random() * 9000000) + 100000;
+        if (currentRoom.endTimer) {
+          clearTimeout(currentRoom.endTimer);
+          currentRoom.endTimer = null;
+        }
         if (currentRoom.mode === "dig_it_up") {
-          currentRoom.endsAt = nowMs + currentRoom.durationSec * 1000;
           initDigState(currentRoom);
-          if (currentRoom.endTimer) clearTimeout(currentRoom.endTimer);
-          const roomRef = currentRoom;
-          currentRoom.endTimer = setTimeout(() => endDigRoom(roomRef), currentRoom.durationSec * 1000);
+          if (currentRoom.durationSec > 0) {
+            currentRoom.endsAt = nowMs + currentRoom.durationSec * 1000;
+            const roomRef = currentRoom;
+            currentRoom.endTimer = setTimeout(() => endDigRoom(roomRef), currentRoom.durationSec * 1000);
+          } else {
+            currentRoom.endsAt = null;
+          }
+        } else if (currentRoom.mode === "knockback") {
+          currentRoom.endsAt = null;
+          initKnockbackState(currentRoom);
+        } else if (currentRoom.mode === "farmchain") {
+          initFarmState(currentRoom);
+          if (currentRoom.durationSec > 0) {
+            currentRoom.endsAt = nowMs + currentRoom.durationSec * 1000;
+            const roomRef = currentRoom;
+            currentRoom.endTimer = setTimeout(() => endFarmRoom(roomRef), currentRoom.durationSec * 1000);
+          } else {
+            currentRoom.endsAt = null;
+          }
         } else {
           currentRoom.endsAt = null;
         }
@@ -331,7 +617,20 @@ wss.on("connection", (ws) => {
           type: "game_started",
           seed: currentRoom.seed,
           ...serializeRoomMeta(currentRoom),
+          ...(currentRoom.playStyle === "learn" ? { questions: currentRoom.questions } : {}),
         });
+        if (currentRoom.mode === "knockback" && currentRoom.kb) {
+          broadcast(currentRoom, {
+            type: "kb_stats_updated",
+            players: serializeKbStats(currentRoom),
+          });
+        } else if (currentRoom.mode === "farmchain" && currentRoom.farm) {
+          broadcast(currentRoom, {
+            type: "farm_state_sync",
+            ...serializeFarmHud(currentRoom),
+            plots: currentRoom.farm.plots.map((pl) => ({ ...pl })),
+          });
+        }
         break;
       }
 
@@ -414,6 +713,292 @@ wss.on("connection", (ws) => {
         break;
       }
 
+      case "kb_shot": {
+        if (!currentRoom || currentRoom.mode !== "knockback") return;
+        if (currentRoom.phase !== "playing") return;
+        broadcast(
+          currentRoom,
+          {
+            type: "kb_shot",
+            id,
+            x: Number(msg.x) || 0,
+            y: Number(msg.y) || 0,
+            vx: Number(msg.vx) || 0,
+            vy: Number(msg.vy) || 0,
+            frag: Number(msg.frag) || 0,
+            power: Number(msg.power) || 0,
+          },
+          id
+        );
+        break;
+      }
+
+      case "kb_hit": {
+        if (!currentRoom || currentRoom.mode !== "knockback" || !currentRoom.kb) return;
+        if (currentRoom.phase !== "playing") return;
+        const victimId = typeof msg.victim_id === "string" ? msg.victim_id : "";
+        const victim = currentRoom.kb.players.get(victimId);
+        const attacker = currentRoom.kb.players.get(id);
+        if (!victim || !victim.alive || victimId === id) return;
+        const nowMs = Date.now();
+        if (nowMs < victim.invulnUntil) return;
+        const fragDelta = Math.max(0, Number(msg.frag_delta) || 0);
+        const power = Number(msg.power) || 0;
+        const dirX = Number(msg.dir_x) || 0;
+        const dirY = Number(msg.dir_y) || 0;
+        victim.fragility = Math.min(KB_FRAG_CAP, victim.fragility + fragDelta);
+        victim.lastAttackerId = id;
+        victim.lastHitAt = nowMs;
+        if (attacker) {
+          attacker.coins += 10;
+        }
+        broadcast(currentRoom, {
+          type: "kb_hit_applied",
+          attacker_id: id,
+          victim_id: victimId,
+          fragility: victim.fragility,
+          frag_delta: fragDelta,
+          power,
+          dir_x: dirX,
+          dir_y: dirY,
+        });
+        broadcast(currentRoom, {
+          type: "kb_stats_updated",
+          players: serializeKbStats(currentRoom),
+        });
+        break;
+      }
+
+      case "kb_ko": {
+        if (!currentRoom || currentRoom.mode !== "knockback" || !currentRoom.kb) return;
+        if (currentRoom.phase !== "playing") return;
+        const victimId = typeof msg.victim_id === "string" ? msg.victim_id : "";
+        const victim = currentRoom.kb.players.get(victimId);
+        if (!victim || !victim.alive) return;
+        const nowMs = Date.now();
+        victim.lives = Math.max(0, victim.lives - 1);
+        let attackerId = null;
+        let attackerKills = 0;
+        let attackerCoins = 0;
+        let attackerFragility = 0;
+        if (
+          victim.lastAttackerId &&
+          victim.lastAttackerId !== victimId &&
+          nowMs - victim.lastHitAt <= KB_KO_CREDIT_WINDOW_MS
+        ) {
+          const attacker = currentRoom.kb.players.get(victim.lastAttackerId);
+          if (attacker) {
+            attackerId = victim.lastAttackerId;
+            attacker.kills += 1;
+            attacker.coins += 100;
+            attacker.fragility *= 0.5;
+            attackerKills = attacker.kills;
+            attackerCoins = attacker.coins;
+            attackerFragility = attacker.fragility;
+          }
+        }
+        victim.lastAttackerId = null;
+        victim.lastHitAt = 0;
+        if (victim.lives > 0) {
+          victim.fragility *= 0.5;
+          victim.invulnUntil = nowMs + KB_RESPAWN_INVULN_MS;
+        } else {
+          victim.alive = false;
+        }
+        broadcast(currentRoom, {
+          type: "kb_ko_applied",
+          victim_id: victimId,
+          attacker_id: attackerId,
+          victim_lives: victim.lives,
+          victim_alive: victim.alive,
+          victim_fragility: victim.fragility,
+          attacker_kills: attackerKills,
+          attacker_coins: attackerCoins,
+          attacker_fragility: attackerFragility,
+        });
+        broadcast(currentRoom, {
+          type: "kb_stats_updated",
+          players: serializeKbStats(currentRoom),
+        });
+        if (currentRoom.kb.initialPlayerCount >= 2) {
+          let living = 0;
+          for (const st of currentRoom.kb.players.values()) {
+            if (st.alive) living += 1;
+          }
+          if (living <= 1) {
+            endKnockbackRoom(currentRoom);
+          }
+        }
+        break;
+      }
+
+      case "kb_upgrade": {
+        if (!currentRoom || currentRoom.mode !== "knockback" || !currentRoom.kb) return;
+        if (currentRoom.phase !== "playing") return;
+        const branch = typeof msg.branch === "string" ? msg.branch : "";
+        const costs = KB_UPGRADE_COSTS[branch];
+        if (!costs) return;
+        const st = currentRoom.kb.players.get(id);
+        if (!st) return;
+        const curLevel = st.upgrades[branch] || 1;
+        if (curLevel >= KB_MAX_UPGRADE_LEVEL) return;
+        const cost = costs[curLevel - 1];
+        if (st.coins < cost) return;
+        st.coins -= cost;
+        st.upgrades[branch] = curLevel + 1;
+        broadcast(currentRoom, {
+          type: "kb_stats_updated",
+          players: serializeKbStats(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_water_refill": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        currentRoom.farm.water = currentRoom.farm.water_max;
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_plot_plant": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        const plotIdx = Math.floor(Number(msg.plot_idx));
+        const cropId = typeof msg.crop_id === "string" ? msg.crop_id : "";
+        const crop = FARM_CROPS[cropId];
+        if (!Number.isInteger(plotIdx) || plotIdx < 0 || plotIdx >= FARM_PLOT_COUNT) return;
+        if (!crop) return;
+        const farm = currentRoom.farm;
+        if (!farm.unlocked_crops.includes(cropId)) return;
+        const plot = farm.plots[plotIdx];
+        if (!plot || plot.state !== "empty") return;
+        if (farm.money < crop.seed || farm.water < crop.water) return;
+        farm.money -= crop.seed;
+        farm.water -= crop.water;
+        const nowMs = Date.now();
+        const growMult = Math.max(0.25, 1 - 0.12 * (farm.upgrades.growth_speed - 1));
+        plot.state = "growing";
+        plot.crop_id = cropId;
+        plot.planted_at_ms = nowMs;
+        plot.ready_at_ms = nowMs + Math.round(crop.grow * growMult * 1000);
+        broadcast(currentRoom, {
+          type: "farm_plot_updated",
+          plot_idx: plotIdx,
+          plot: { ...plot },
+        });
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_plot_harvest": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        const plotIdx = Math.floor(Number(msg.plot_idx));
+        if (!Number.isInteger(plotIdx) || plotIdx < 0 || plotIdx >= FARM_PLOT_COUNT) return;
+        const farm = currentRoom.farm;
+        const plot = farm.plots[plotIdx];
+        if (!plot || plot.state !== "growing") return;
+        if (Date.now() < plot.ready_at_ms) return;
+        const crop = FARM_CROPS[plot.crop_id];
+        if (!crop) return;
+        farm.harvested_bag[plot.crop_id] = (farm.harvested_bag[plot.crop_id] || 0) + 1;
+        farm.total_harvested += 1;
+        farm.research += crop.research_gain;
+        if (!farm.contributions.has(id)) {
+          farm.contributions.set(id, { harvests: 0, sold_value: 0 });
+        }
+        farm.contributions.get(id).harvests += 1;
+        const cleared = makeEmptyPlot();
+        farm.plots[plotIdx] = cleared;
+        broadcast(currentRoom, {
+          type: "farm_plot_updated",
+          plot_idx: plotIdx,
+          plot: { ...cleared },
+        });
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_sell_all": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        const farm = currentRoom.farm;
+        let rawSum = 0;
+        for (const [cropId, count] of Object.entries(farm.harvested_bag)) {
+          const crop = FARM_CROPS[cropId];
+          const qty = Math.max(0, Math.floor(Number(count) || 0));
+          if (crop && qty > 0) {
+            rawSum += crop.sell * qty;
+          }
+        }
+        if (rawSum <= 0) return;
+        const sellMult = 1 + 0.25 * (farm.upgrades.sell_mult - 1);
+        const totalValue = Math.round(rawSum * sellMult);
+        farm.money += totalValue;
+        farm.harvested_bag = {};
+        if (!farm.contributions.has(id)) {
+          farm.contributions.set(id, { harvests: 0, sold_value: 0 });
+        }
+        farm.contributions.get(id).sold_value += totalValue;
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_research_unlock": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        const cropId = typeof msg.crop_id === "string" ? msg.crop_id : "";
+        const crop = FARM_CROPS[cropId];
+        if (!crop) return;
+        const farm = currentRoom.farm;
+        if (farm.unlocked_crops.includes(cropId)) return;
+        if (farm.research < crop.research_cost) return;
+        farm.research -= crop.research_cost;
+        farm.unlocked_crops.push(cropId);
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
+      case "farm_upgrade_buy": {
+        if (!currentRoom || currentRoom.mode !== "farmchain" || !currentRoom.farm) return;
+        if (currentRoom.phase !== "playing") return;
+        const branch = typeof msg.branch === "string" ? msg.branch : "";
+        const costs = FARM_UPGRADE_COSTS[branch];
+        if (!costs) return;
+        const farm = currentRoom.farm;
+        const curLevel = farm.upgrades[branch] || 1;
+        if (curLevel >= FARM_MAX_UPGRADE_LEVEL) return;
+        const cost = costs[curLevel - 1];
+        if (farm.money < cost) return;
+        farm.money -= cost;
+        farm.upgrades[branch] = curLevel + 1;
+        if (branch === "water_tank") {
+          farm.water_max += 15;
+          farm.water = Math.min(farm.water_max, farm.water + 15);
+        }
+        broadcast(currentRoom, {
+          type: "farm_hud_updated",
+          ...serializeFarmHud(currentRoom),
+        });
+        break;
+      }
+
       case "star_collected": {
         if (!currentRoom) return;
         broadcast(
@@ -447,6 +1032,12 @@ wss.on("connection", (ws) => {
     if (currentRoom.dig) {
       currentRoom.dig.stats.delete(id);
     }
+    if (currentRoom.kb) {
+      currentRoom.kb.players.delete(id);
+    }
+    if (currentRoom.farm) {
+      currentRoom.farm.contributions.delete(id);
+    }
     if (currentRoom.players.size === 0) {
       if (currentRoom.endTimer) {
         clearTimeout(currentRoom.endTimer);
@@ -471,5 +1062,5 @@ wss.on("connection", (ws) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Sky Hopper / Dig It Up relay listening on ws://0.0.0.0:${PORT}`);
+  console.log(`Sky Hopper / Dig It Up / Knockback / Farmchain relay listening on ws://0.0.0.0:${PORT}`);
 });

@@ -117,6 +117,8 @@ func _ready() -> void:
 		hud.update_leaderboard(_leaderboard)
 
 	_refresh_shop()
+	var quiz_scene: PackedScene = preload("res://scenes/QuizOverlay.tscn")
+	add_child(quiz_scene.instantiate())
 	hud.show_banner("DIG IT UP!  •  START WITH STONE PICKAXE", Color("#ffe066"), 2.8)
 	queue_redraw()
 
@@ -185,7 +187,7 @@ func _connect_hud() -> void:
 		if bool(res["ok"]):
 			AudioManager.play_drop()
 			_spawn_particles(_pos + Vector2(float(_facing) * 18.0, -8.0), Config.BLOCK_COLORS[tier], 8, 120.0)
-			_spawn_popup(_pos + Vector2(0, -28), "−%d %s" % [int(res["quantity"]), Config.get_block_name(tier)], Color("#ff9d9d"))
+			_spawn_popup(_pos + Vector2(0, -28), "-%d %s" % [int(res["quantity"]), Config.get_block_name(tier)], Color("#ff9d9d"))
 			_refresh_shop()
 			_stats_dirty = true
 	)
@@ -314,14 +316,16 @@ func _physics_process(delta: float) -> void:
 				_leaderboard = DigEngine.rank_players([_player_state])
 				hud.show_results(_leaderboard)
 
-	if _phase == "playing" and Input.is_action_just_pressed("toggle_bag"):
+	var answering_quiz: bool = GameState.is_learn_mode() and GameState.is_answering_quiz
+	if _phase == "playing" and not answering_quiz and Input.is_action_just_pressed("toggle_bag"):
 		_toggle_bag()
 
 	if _phase == "playing" and str(_player_state["location"]) == "mine":
 		_move_local_player(delta)
-		_update_hovered_tile()
-		if Input.is_action_pressed("dig_action"):
-			_try_dig_hovered(now_ms)
+		if not answering_quiz:
+			_update_hovered_tile()
+			if Input.is_action_pressed("dig_action"):
+				_try_dig_hovered(now_ms)
 	hud.update_return_hold(0.0, false)
 
 	# Decay squash/stretch, screen shake, block hit flashes
@@ -460,19 +464,30 @@ func _move_local_player(delta: float) -> void:
 	var move_spd: float = BASE_MOVE_SPEED * Config.calc_move_speed_multiplier(agility_lv)
 	var jump_vel: float = BASE_JUMP_VEL * Config.calc_jump_multiplier(agility_lv)
 
-	var dir: float = Input.get_axis("move_left", "move_right")
+	var learn_mode: bool = GameState.is_learn_mode()
+	var blocked: bool = learn_mode and (GameState.is_answering_quiz or not GameState.has_energy())
+
+	var dir: float = 0.0
+	if not blocked:
+		dir = Input.get_axis("move_left", "move_right")
+		if learn_mode and absf(dir) > 0.1:
+			GameState.consume_energy(GameState.ENERGY_COST_MOVE_PER_SEC * delta)
 	_vel.x = dir * move_spd
 	if absf(dir) > 0.05:
 		_facing = 1 if dir > 0.0 else -1
 
 	_vel.y = minf(_vel.y + GRAVITY * delta, 620.0)
-	if Input.is_action_just_pressed("jump") and _on_floor:
-		_vel.y = jump_vel
-		_on_floor = false
-		_sq_x = 0.80
-		_sq_y = 1.24
-		AudioManager.play_jump()
-		_spawn_particles(_pos + Vector2(0, PLAYER_HALF_H), Color("#e6d8c3"), 4, 65.0)
+	if not blocked and Input.is_action_just_pressed("jump") and _on_floor:
+		var can_pay_jump: bool = (not learn_mode) or GameState.has_energy(GameState.ENERGY_COST_JUMP)
+		if can_pay_jump:
+			if learn_mode:
+				GameState.consume_energy(GameState.ENERGY_COST_JUMP)
+			_vel.y = jump_vel
+			_on_floor = false
+			_sq_x = 0.80
+			_sq_y = 1.24
+			AudioManager.play_jump()
+			_spawn_particles(_pos + Vector2(0, PLAYER_HALF_H), Color("#e6d8c3"), 4, 65.0)
 
 	_was_on_floor = _on_floor
 	_pos.x += _vel.x * delta

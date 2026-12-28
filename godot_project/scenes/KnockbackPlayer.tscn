@@ -1,0 +1,55 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/knockback/KnockbackPlayer.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kb_pixelator.png" id="2_gun"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(36, 44)
+
+[node name="KnockbackPlayer" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.42, 0.42)
+hframes = 6
+
+[node name="GunPivot" type="Node2D" parent="."]
+position = Vector2(0, -2)
+
+[node name="GunSprite" type="Sprite2D" parent="GunPivot"]
+position = Vector2(18, 0)
+texture = ExtResource("2_gun")
+texture_filter = 1
+scale = Vector2(0.85, 0.85)
+
+[node name="Muzzle" type="Marker2D" parent="GunPivot"]
+position = Vector2(40, 0)
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -58.0
+offset_top = -54.0
+offset_right = 58.0
+offset_bottom = -36.0
+theme_override_colors/font_outline_color = Color(0.117647, 0.105882, 0.294118, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "Player"
+horizontal_alignment = 1
+
+[node name="FragLabel" type="Label" parent="."]
+offset_left = -46.0
+offset_top = -38.0
+offset_right = 46.0
+offset_bottom = -20.0
+theme_override_colors/font_outline_color = Color(0.117647, 0.105882, 0.294118, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "0%"
+horizontal_alignment = 1

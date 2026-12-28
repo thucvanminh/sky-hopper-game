@@ -1,0 +1,282 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/knockback/KnockbackHUD.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0862745, 0.0980392, 0.192157, 0.78)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.984314, 0.74902, 0.141176, 0.45)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay"]
+bg_color = Color(0.0705882, 0.0784314, 0.168627, 0.92)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.992157, 0.878431, 0.278431, 0.75)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
+[node name="KnockbackHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeft" type="PanelContainer" parent="Root"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 290.0
+offset_bottom = 126.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/TopLeft"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/TopLeft/VBox"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Root/TopLeft/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Player"
+
+[node name="ModeTag" type="Label" parent="Root/TopLeft/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "KNOCKBACK"
+
+[node name="HeartsRow" type="HBoxContainer" parent="Root/TopLeft/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StatsRow" type="HBoxContainer" parent="Root/TopLeft/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FragCap" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
+theme_override_font_sizes/font_size = 12
+text = "FRAG"
+
+[node name="FragValue" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0%"
+
+[node name="KillsCap" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
+theme_override_font_sizes/font_size = 12
+text = "KO"
+
+[node name="KillsValue" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 16
+text = "0"
+
+[node name="CoinsCap" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
+theme_override_font_sizes/font_size = 12
+text = "COINS"
+
+[node name="CoinsValue" type="Label" parent="Root/TopLeft/VBox/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 16
+text = "0c"
+
+[node name="TopRight" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -290.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 170.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/TopRight"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/TopRight/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/TopRight/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 13
+text = "SCOREBOARD"
+
+[node name="LobbyBtn" type="Button" parent="Root/TopRight/VBox/HeaderRow"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "Lobby"
+
+[node name="BoardList" type="VBoxContainer" parent="Root/TopRight/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BottomCenter" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -114.0
+offset_right = 310.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Root/BottomCenter"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AmmoRow" type="HBoxContainer" parent="Root/BottomCenter/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AmmoLabel" type="Label" parent="Root/BottomCenter/VBox/AmmoRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "AMMO 8 / 8"
+
+[node name="ReloadBar" type="ProgressBar" parent="Root/BottomCenter/VBox/AmmoRow"]
+custom_minimum_size = Vector2(180, 12)
+layout_mode = 2
+size_flags_vertical = 4
+show_percentage = false
+
+[node name="ControlsHint" type="Label" parent="Root/BottomCenter/VBox/AmmoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 0.78)
+theme_override_font_sizes/font_size = 11
+text = "A/D Move • Space Jump • S Drop • Click/F Shoot • R Reload"
+horizontal_alignment = 2
+
+[node name="UpgradesRow" type="HBoxContainer" parent="Root/BottomCenter/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="CenterBanner" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -360.0
+offset_top = 86.0
+offset_right = 360.0
+offset_bottom = 128.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.117647, 0.105882, 0.294118, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "KNOCKBACK!"
+horizontal_alignment = 1
+
+[node name="SpectatorBadge" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 136.0
+offset_right = 180.0
+offset_bottom = 164.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.972549, 0.443137, 0.443137, 1)
+theme_override_colors/font_outline_color = Color(0.117647, 0.105882, 0.294118, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "SPECTATING — Wait for match end"
+horizontal_alignment = 1
+
+[node name="EndOverlay" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -170.0
+offset_right = 260.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay")
+
+[node name="VBox" type="VBoxContainer" parent="Root/EndOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EndTitle" type="Label" parent="Root/EndOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 26
+text = "Winner!"
+horizontal_alignment = 1
+
+[node name="EndList" type="VBoxContainer" parent="Root/EndOverlay/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Root/EndOverlay/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="PlayAgainBtn" type="Button" parent="Root/EndOverlay/VBox/ButtonsRow"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Play Again"
+
+[node name="EndLobbyBtn" type="Button" parent="Root/EndOverlay/VBox/ButtonsRow"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Back to Lobby"
